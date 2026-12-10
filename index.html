@@ -1955,6 +1955,7 @@
         <div>📌 셀프 일지는 <strong style="color:var(--text)">별도 인쇄 버튼</strong>으로 처리 (우상단 패널과 별개)</div>
         <div>📌 <strong style="color:var(--text)">🔗 연쇄 교체</strong>: 교체 가능 교사 조회 탭 위쪽 보라색 칸에서 사용합니다. 확정한 뒤에도 이전 항목은 그대로 남고, 조회는 <strong style="color:var(--text)">바뀐 시간표 기준</strong>으로 됩니다. 넘겨받은 수업 버튼을 누르면 그 수업을 다른 선생님과 이어서 교체할 수 있습니다. 중간 항목을 취소하면 거기에 이어진 항목도 함께 취소되고, 확정 목록은 이 브라우저에 자동 저장됩니다.</div>
         <div>📌 <strong style="color:var(--text)">교사 시간표 출력</strong>: 「✏️ 시간표 수정」을 누른 뒤 칸이나 제목을 눌러 직접 고칠 수 있습니다. 고친 내용은 인쇄·PDF·JPG에만 반영되고(다른 탭 시간표는 그대로), 이 브라우저에 저장됩니다.</div>
+        <div>📌 <strong style="color:var(--text)">⭐ 추천</strong>: 결보강 확인에서는 보강 후보를, 교체 조회에서는 교체 상대를 <strong style="color:var(--text)">연강이 적고 그날 수업이 적은 순서</strong>로 추천합니다. 확정한 결보강·교체도 반영해서 계산합니다.</div>
       </div>
     </div>
   </div>
@@ -5314,6 +5315,7 @@ function downloadMyScheduleAs(type) {
   };
   const swapCtx = fn => withEff(val("swap-date"), null, fn, true);
   const absCtx = fn => { ensureSeq(); return withEff(val('absent-date'), absenceExclude(), fn); };
+  window.kshinSwapCtx = swapCtx;
 
   // ---------- 기존 기능들이 바뀐 시간표를 보도록 감싸기 ----------
   const wrap = (name, ctxFn) => {
@@ -5807,6 +5809,158 @@ function downloadMyScheduleAs(type) {
 })();
 </script>
 <!-- ===== 교사 시간표 수동 수정 기능 끝 ===== -->
+
+<!-- ===== 적절한 보강·교체 교사 추천 (추가) ===== -->
+<style>
+  .rec-hint { font-size: 11.5px; color: var(--text2); background: rgba(124, 92, 252, 0.08); border: 1px solid rgba(124, 92, 252, 0.25); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; line-height: 1.6; }
+  .rec-hint b { color: var(--accent2); }
+  .rec-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #f59e0b, #f97316); vertical-align: 2px; }
+  .rec-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .rec-chip { font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 6px; background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+  .rec-chip.good { color: var(--green); border-color: rgba(14, 159, 110, 0.35); background: rgba(14, 159, 110, 0.08); }
+  .rec-chip.warn { color: var(--amber); border-color: rgba(194, 122, 6, 0.35); background: rgba(194, 122, 6, 0.08); }
+  .rec-chip.bad { color: var(--red); border-color: rgba(224, 70, 78, 0.35); background: rgba(224, 70, 78, 0.08); }
+  .sub-item.rec-top { border-color: rgba(245, 158, 11, 0.55) !important; }
+  .rec-panel { margin: 0 0 16px; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.07); }
+  .rec-panel .rp-title { font-size: 14px; font-weight: 800; color: var(--text); }
+  .rec-panel .rp-desc { font-size: 12px; color: var(--text2); margin: 2px 0 10px; }
+  .rec-panel .rp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+  .rec-panel .rp-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .rec-panel .rp-head { display: flex; align-items: center; gap: 8px; }
+  .rec-panel .rp-rank { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, #f59e0b, #f97316); color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .rec-panel .rp-name { font-size: 14px; font-weight: 800; color: var(--text); }
+  .rec-panel .rp-slot { font-size: 12px; color: var(--text2); }
+  .rec-panel .rp-line { font-size: 11.5px; color: var(--text2); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .rec-panel .rp-btn { margin-top: 2px; align-self: flex-start; padding: 6px 12px; border-radius: 8px; border: none; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .rec-panel .rp-btn:hover { filter: brightness(1.08); }
+  .rec-star { margin-right: 2px; }
+</style>
+<script>
+(function () {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // 선생님 t의 d요일 수업 교시 (확정된 결보강·교체가 반영된 현재 시간표 기준, '결강' 표시는 제외)
+  function periodsOf(t, d) {
+    const o = (SCHEDULE[t] || {})[d] || {};
+    return Object.keys(o).filter(p => !(o[p] && o[p]._absent)).map(Number);
+  }
+  // addP 교시를 맡고 removeP 교시가 빠졌을 때 그날 수업 수와, addP가 포함된 연속 수업 길이
+  function dayStat(t, d, addP, removeP) {
+    const set = new Set(periodsOf(t, d));
+    if (removeP) set.delete(Number(removeP));
+    const before = set.size;
+    if (addP) set.add(Number(addP));
+    let runAt = 0;
+    if (addP) { const a = Number(addP); let lo = a, hi = a; while (set.has(lo - 1)) lo--; while (set.has(hi + 1)) hi++; runAt = hi - lo + 1; }
+    return { before, count: set.size, runAt };
+  }
+  const runChip = n => n <= 1 ? '<span class="rec-chip good">연강 없음</span>'
+    : `<span class="rec-chip ${n >= 3 ? 'bad' : 'warn'}">${n}연강 생김</span>`;
+  const loadChip = (d, st) => `<span class="rec-chip">${esc(d)}요일 수업 ${st.before}→${st.count}시간</span>`;
+  // 비교 기준: ① 연강이 짧을수록 ② 그날 수업이 적을수록
+  const cmp = (a, b) => a.reduce((r, v, i) => r || (v - b[i]), 0);
+
+  // ---------- 결보강 확인: 후보 목록 추천 순 정렬 ----------
+  const _origRenderSubList = renderSubList;
+  renderSubList = function (absentTeacher, day, period, absentClass, available) {
+    const scored = (available || []).map(a => {
+      const st = dayStat(a.name, day, period);
+      return Object.assign({}, a, { _st: st, _score: [Math.max(1, st.runAt), st.count] });
+    });
+    scored.sort((x, y) => cmp(x._score, y._score) || ((y.freeCount || 0) - (x.freeCount || 0)) || x.name.localeCompare(y.name));
+    const res = _origRenderSubList.call(this, absentTeacher, day, period, absentClass, scored);
+    try { decorateSubList(scored, day); } catch (e) { console.error(e); }
+    return res;
+  };
+
+  function decorateSubList(scored, day) {
+    const list = document.getElementById('sub-list');
+    if (!list || !scored.length) return;
+    const best = scored[0]._score;
+    const top = new Set(scored.filter(s => cmp(s._score, best) === 0).slice(0, 3).map(s => s.name));
+    const byName = {}; scored.forEach(s => byName[s.name] = s);
+    list.querySelectorAll('.sub-item[data-teacher]').forEach(el => {
+      const s = byName[el.dataset.teacher]; if (!s) return;
+      const info = el.querySelector('.sub-dept') || el.lastElementChild;
+      const meta = document.createElement('div');
+      meta.className = 'rec-meta';
+      meta.innerHTML = loadChip(day, s._st) + runChip(s._st.runAt);
+      info.insertAdjacentElement('afterend', meta);
+      if (top.has(s.name)) {
+        el.classList.add('rec-top');
+        const nm = el.querySelector('.sub-name');
+        if (nm) nm.insertAdjacentHTML('beforeend', '<span class="rec-badge">⭐ 추천</span>');
+      }
+    });
+    const firstItem = list.querySelector('.sub-item');
+    if (firstItem) {
+      const hint = document.createElement('div');
+      hint.className = 'rec-hint';
+      hint.innerHTML = '<b>⭐ 추천 순서</b>로 보여줍니다. 보강해도 <b>연강이 생기지 않고</b>, 그날 <b>수업이 적은</b> 선생님이 위에 있어요.';
+      firstItem.parentNode.insertBefore(hint, firstItem);
+    }
+  }
+
+  // ---------- 교체 조회: 추천 교체 TOP 3 ----------
+  const _origShowSwap = showSwapTable;
+  showSwapTable = function () {
+    const res = _origShowSwap.apply(this, arguments);
+    try { recommendSwap(); } catch (e) { console.error(e); }
+    return res;
+  };
+
+  function argsOf(onclick) {
+    const out = []; const re = /'((?:[^'\\]|\\.)*)'/g; let m;
+    while ((m = re.exec(onclick))) out.push(m[1].replace(/\\'/g, "'"));
+    return out;
+  }
+
+  function recommendSwap() {
+    const box = document.getElementById('swap-result');
+    const table = document.getElementById('swap-table');
+    if (!box || !table) return;
+    const tags = [...table.querySelectorAll('span[onclick*="selectSwapSlot("]')];
+    if (!tags.length) return;
+    const ctx = window.kshinSwapCtx || (fn => fn());
+    const items = ctx(() => tags.map(tag => {
+      const a = argsOf(tag.getAttribute('onclick'));
+      const [myT, myDay, myP, mySubj, , X, xSubj, sDay, sP] = a;
+      const same = sDay === myDay;
+      const xs = dayStat(X, myDay, myP, same ? sP : null);   // 상대가 내 수업을 맡는 날
+      const me = dayStat(myT, sDay, sP, same ? myP : null);  // 내가 상대 수업을 맡는 날
+      return { tag, myT, myDay, myP, mySubj, X, xSubj, sDay, sP, xs, me,
+        score: [Math.max(1, xs.runAt), xs.count, Math.max(1, me.runAt), me.count] };
+    }));
+    items.sort((p, q) => cmp(p.score, q.score) || p.X.localeCompare(q.X));
+    // 선생님마다 가장 좋은 교체 1개씩만, 상위 3명
+    const seen = new Set();
+    const top = items.filter(t => !seen.has(t.X) && seen.add(t.X)).slice(0, 3);
+    window.__recSwapTags = top.map(t => t.tag);
+
+    top.forEach(t => {
+      t.tag.insertAdjacentHTML('afterbegin', '<span class="rec-star" title="추천 교체">⭐</span>');
+      t.tag.style.boxShadow = '0 0 0 2px rgba(245,158,11,0.55)';
+    });
+
+    const cards = top.map((t, i) => `
+      <div class="rp-card">
+        <div class="rp-head"><span class="rp-rank">${i + 1}</span><span class="rp-name">${esc(t.X)}</span>
+          <span class="rp-slot">${esc(t.sDay)}요일 ${esc(t.sP)}교시 · ${esc(t.xSubj)}</span></div>
+        <div class="rp-line"><b style="color:var(--text)">${esc(t.X)}</b> ${loadChip(t.myDay, t.xs)}${runChip(t.xs.runAt)}</div>
+        <div class="rp-line"><b style="color:var(--text)">${esc(t.myT)}</b> ${loadChip(t.sDay, t.me)}${runChip(t.me.runAt)}</div>
+        <button class="rp-btn" onclick="window.__recSwapTags[${i}].click()">이 교체로 진행 →</button>
+      </div>`).join('');
+
+    const panel = document.createElement('div');
+    panel.className = 'rec-panel';
+    panel.innerHTML = `<div class="rp-title">⭐ 추천 교체</div>
+      <div class="rp-desc">내 수업을 맡게 되는 <b>상대 선생님</b>에게 연강이 생기지 않고 그날 수업이 적은 순서로, 선생님별로 가장 좋은 교체 1개씩 보여줍니다. 조건이 같으면 ${esc(top[0].myT)} 선생님의 부담이 적은 쪽이 먼저예요.</div>
+      <div class="rp-list">${cards}</div>`;
+    box.insertBefore(panel, box.firstChild);
+  }
+})();
+</script>
+<!-- ===== 보강·교체 교사 추천 끝 ===== -->
 
 <!-- ===== UI 테마: 밝게/어둡게 전환 버튼 ===== -->
 <script>
