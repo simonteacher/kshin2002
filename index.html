@@ -1101,7 +1101,7 @@
 </style>
 <!-- ===== 학교 홈페이지 스타일 (밝은 화면 기본) ===== -->
 <style id="ui-school">
-  /* 학교 홈페이지 색상: 분홍 #EB4286 · 파랑 #5779D9 · 보라 #7A6BD8 · 진파랑 #424FD1 */
+  /* 학교 홈페이지 스타일: 밝게·어둡게 모두 같은 배치. 색상: 분홍 #EB4286 · 파랑 #5779D9 · 보라 #7A6BD8 · 진파랑 #424FD1 */
   :root {
     --bg: #f5f6fa;
     --surface: #ffffff;
@@ -1121,10 +1121,10 @@
     --ui-shadow: 0 4px 18px rgba(0, 0, 0, 0.07);
     --ui-ring: 0 0 0 3px rgba(87, 121, 217, 0.2);
   }
-  html:not([data-theme="dark"]) body { background: #ffffff; color: var(--text); }
+  body { background: #ffffff; color: var(--text); }
 
   /* 헤더: 하늘색 배너 + 가운데 학교 이름 */
-  html:not([data-theme="dark"]) header {
+  header {
     position: relative !important;
     z-index: 1 !important;
     justify-content: center;
@@ -1138,17 +1138,17 @@
     border-bottom: none !important;
     backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
   }
-  html:not([data-theme="dark"]) header::after {
+  header::after {
     content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px;
     background: linear-gradient(90deg, var(--accent), var(--accent2) 50%, var(--ui-pink));
   }
-  html:not([data-theme="dark"]) .school-icon { width: 54px !important; height: 54px !important; border-radius: 50% !important; border: 2px solid #fff !important; box-shadow: 0 4px 14px rgba(30, 80, 140, 0.18) !important; }
-  html:not([data-theme="dark"]) header h1 { font-size: 26px !important; font-weight: 800 !important; color: #2a2a2a !important; text-shadow: 0 1px 0 rgba(255,255,255,0.7); }
-  html:not([data-theme="dark"]) header p { font-size: 13.5px !important; color: #4f6278 !important; margin-top: 6px !important; }
+  .school-icon { width: 54px !important; height: 54px !important; border-radius: 50% !important; border: 2px solid #fff !important; box-shadow: 0 4px 14px rgba(30, 80, 140, 0.18) !important; }
+  header h1 { font-size: 26px !important; font-weight: 800 !important; color: #2a2a2a !important; text-shadow: 0 1px 0 rgba(255,255,255,0.7); }
+  header p { font-size: 13.5px !important; color: #4f6278 !important; margin-top: 6px !important; }
 
   /* 오른쪽 위 버튼: 홈페이지의 '로그인 | 회원가입'처럼 단정하게 */
-  html:not([data-theme="dark"]) #admin-btn,
-  html:not([data-theme="dark"]) #ui-theme-btn {
+  #admin-btn,
+  #ui-theme-btn {
     position: absolute !important;
     background: rgba(255, 255, 255, 0.75) !important;
     border: 1px solid rgba(255, 255, 255, 0.9) !important;
@@ -1156,11 +1156,11 @@
     box-shadow: 0 2px 8px rgba(30, 80, 140, 0.12) !important;
     font-weight: 500 !important;
   }
-  html:not([data-theme="dark"]) #admin-btn:hover,
-  html:not([data-theme="dark"]) #ui-theme-btn:hover { color: var(--ui-pink) !important; border-color: var(--ui-pink) !important; }
+  #admin-btn:hover,
+  #ui-theme-btn:hover { color: var(--ui-pink) !important; border-color: var(--ui-pink) !important; }
 
   /* 탭 메뉴: 흰색 둥근 메뉴바가 배너에 걸치게, 선택된 탭은 분홍 */
-  html:not([data-theme="dark"]) .tabs {
+  .tabs {
     position: relative; z-index: 5;
     margin: -30px auto 0 !important;
     max-width: calc(100% - 64px);
@@ -1169,95 +1169,134 @@
     border-radius: 999px !important;
     box-shadow: 0 6px 22px rgba(30, 60, 120, 0.13) !important;
   }
-  html:not([data-theme="dark"]) body.gb-open .tabs { max-width: none; margin-left: 32px !important; }
-  html:not([data-theme="dark"]) .tab-btn {
+  body.gb-open .tabs { max-width: none; margin-left: 32px !important; }
+  .tab-btn {
     border-radius: 999px !important;
     font-size: 14px !important; font-weight: 500 !important;
     color: #444 !important;
     padding: 10px 18px !important;
   }
-  html:not([data-theme="dark"]) .tab-btn:hover { background: #fdf0f6 !important; color: var(--ui-pink) !important; }
-  html:not([data-theme="dark"]) .tab-btn.active {
+  .tab-btn:hover { background: #fdf0f6 !important; color: var(--ui-pink) !important; }
+  .tab-btn.active {
     background: var(--ui-pink) !important; color: #fff !important; font-weight: 700 !important;
     box-shadow: 0 4px 12px rgba(235, 66, 134, 0.35) !important;
   }
 
   /* 제목: '새소식'처럼 굵게, 아래 분홍 짧은 선 */
-  html:not([data-theme="dark"]) .main { padding-top: 34px !important; }
-  html:not([data-theme="dark"]) .panel-title { font-size: 28px !important; font-weight: 800 !important; color: #222 !important; letter-spacing: -0.04em; }
-  html:not([data-theme="dark"]) .panel-title::after { content: ''; display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--ui-pink); margin-top: 10px; }
-  html:not([data-theme="dark"]) .panel-desc { color: #777 !important; }
+  .main { padding-top: 34px !important; }
+  .panel-title { font-size: 28px !important; font-weight: 800 !important; color: #222 !important; letter-spacing: -0.04em; }
+  .panel-title::after { content: ''; display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--ui-pink); margin-top: 10px; }
+  .panel-desc { color: #777 !important; }
 
   /* 카드 */
-  html:not([data-theme="dark"]) .controls-row,
-  html:not([data-theme="dark"]) .swap-controls,
-  html:not([data-theme="dark"]) .schedule-grid-wrap,
-  html:not([data-theme="dark"]) .sub-list-wrap,
-  html:not([data-theme="dark"]) .teacher-full-grid,
-  html:not([data-theme="dark"]) .tab-panel div[style*="background:var(--surface);"][style*="border-radius:12px"] {
+  .controls-row,
+  .swap-controls,
+  .schedule-grid-wrap,
+  .sub-list-wrap,
+  .teacher-full-grid,
+  .tab-panel div[style*="background:var(--surface);"][style*="border-radius:12px"] {
     border: 1px solid #eceef3 !important;
     border-radius: 16px !important;
     box-shadow: var(--ui-shadow) !important;
   }
-  html:not([data-theme="dark"]) .grid-header, html:not([data-theme="dark"]) .sub-list-header { color: #222 !important; font-size: 15px !important; }
-  html:not([data-theme="dark"]) .schedule-grid-wrap > .grid-header::before, html:not([data-theme="dark"]) .sub-list-header::before {
+  .grid-header, .sub-list-header { color: #222 !important; font-size: 15px !important; }
+  .schedule-grid-wrap > .grid-header::before, .sub-list-header::before {
     content: ''; display: inline-block; width: 4px; height: 15px; border-radius: 2px; background: var(--accent); margin-right: 8px; vertical-align: -2px;
   }
 
   /* 입력칸 */
-  html:not([data-theme="dark"]) select, html:not([data-theme="dark"]) input[type="date"] { background-color: #fff !important; }
-  html:not([data-theme="dark"]) input[type="text"], html:not([data-theme="dark"]) input[type="password"] { background-color: #fff !important; }
+  select, input[type="date"] { background-color: #fff !important; }
+  input[type="text"], input[type="password"] { background-color: #fff !important; }
 
   /* 버튼: 파란 버튼(학교앨범 버튼 느낌), 보조 버튼은 흰색 */
-  html:not([data-theme="dark"]) .find-btn:not([style*="background"]) {
+  .find-btn:not([style*="background"]) {
     background: var(--accent) !important;
     box-shadow: 0 4px 12px rgba(87, 121, 217, 0.3) !important;
     border-radius: 8px !important;
   }
-  html:not([data-theme="dark"]) .find-btn[style*="background: var(--surface2)"],
-  html:not([data-theme="dark"]) .find-btn[style*="background:var(--surface2)"] {
+  .find-btn[style*="background: var(--surface2)"],
+  .find-btn[style*="background:var(--surface2)"] {
     background: #fff !important; border: 1px solid #d9dce4 !important; color: #555 !important; border-radius: 8px !important; box-shadow: none !important;
   }
 
   /* 표 */
-  html:not([data-theme="dark"]) .schedule-table th, html:not([data-theme="dark"]) .full-table th, html:not([data-theme="dark"]) .popup-timetable th { background: #f3f5fb !important; color: #555 !important; }
-  html:not([data-theme="dark"]) .day-label-cell, html:not([data-theme="dark"]) .ft-period-cell, html:not([data-theme="dark"]) .popup-timetable .p-period-cell { background: #f3f5fb !important; color: var(--ui-navy) !important; }
+  .schedule-table th, .full-table th, .popup-timetable th { background: #f3f5fb !important; color: #555 !important; }
+  .day-label-cell, .ft-period-cell, .popup-timetable .p-period-cell { background: #f3f5fb !important; color: var(--ui-navy) !important; }
 
   /* 결보강 후보 */
-  html:not([data-theme="dark"]) .sub-rank { background: var(--accent) !important; box-shadow: 0 2px 6px rgba(87, 121, 217, 0.35) !important; }
-  html:not([data-theme="dark"]) .sub-item:hover { border-color: var(--accent) !important; background: #f4f7fe !important; }
+  .sub-rank { background: var(--accent) !important; box-shadow: 0 2px 6px rgba(87, 121, 217, 0.35) !important; }
+  .sub-item:hover { border-color: var(--accent) !important; background: #f4f7fe !important; }
 
   /* 확정 목록: 홈페이지 '퀵메뉴'처럼 회색 머리 + 분홍 버튼 */
-  html:not([data-theme="dark"]) #global-basket { border: none !important; border-radius: 16px !important; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16) !important; }
-  html:not([data-theme="dark"]) #global-basket .gb-header { background: #b3b3b3 !important; border-bottom: none !important; }
-  html:not([data-theme="dark"]) #global-basket .gb-title { color: #fff !important; }
-  html:not([data-theme="dark"]) #global-basket .gb-header span[onclick] { color: #fff !important; }
-  html:not([data-theme="dark"]) #global-basket .gb-toggle { color: #fff !important; border-color: rgba(255,255,255,0.7) !important; background: transparent !important; }
-  html:not([data-theme="dark"]) #global-basket .gb-item { background: #fff !important; border: none !important; border-bottom: 1px solid #ececec !important; border-radius: 0 !important; margin-bottom: 0 !important; }
-  html:not([data-theme="dark"]) #global-basket .gb-print-btn { background: var(--ui-pink) !important; box-shadow: 0 4px 12px rgba(235, 66, 134, 0.3) !important; border-radius: 10px !important; }
+  #global-basket { border: none !important; border-radius: 16px !important; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16) !important; }
+  #global-basket .gb-header { background: #b3b3b3 !important; border-bottom: none !important; }
+  #global-basket .gb-title { color: #fff !important; }
+  #global-basket .gb-header span[onclick] { color: #fff !important; }
+  #global-basket .gb-toggle { color: #fff !important; border-color: rgba(255,255,255,0.7) !important; background: transparent !important; }
+  #global-basket .gb-item { background: #fff !important; border: none !important; border-bottom: 1px solid #ececec !important; border-radius: 0 !important; margin-bottom: 0 !important; }
+  #global-basket .gb-print-btn { background: var(--ui-pink) !important; box-shadow: 0 4px 12px rgba(235, 66, 134, 0.3) !important; border-radius: 10px !important; }
 
   /* 팝업 */
-  html:not([data-theme="dark"]) #teacher-popup-header, html:not([data-theme="dark"]) #admin-modal .am-header { border-bottom: 3px solid var(--ui-pink) !important; }
-  html:not([data-theme="dark"]) .sdm-confirm { background: var(--ui-pink) !important; }
-  html:not([data-theme="dark"]) .sdm-week-btn.selected { border-color: var(--ui-pink) !important; color: var(--ui-pink) !important; background: #fdf0f6 !important; }
-  html:not([data-theme="dark"]) #admin-login-btn { background: var(--ui-pink) !important; }
+  #teacher-popup-header, #admin-modal .am-header { border-bottom: 3px solid var(--ui-pink) !important; }
+  .sdm-confirm { background: var(--ui-pink) !important; }
+  .sdm-week-btn.selected { border-color: var(--ui-pink) !important; color: var(--ui-pink) !important; background: #fdf0f6 !important; }
+  #admin-login-btn { background: var(--ui-pink) !important; }
 
   /* 맨 아래: 홈페이지 하단처럼 회색 띠 + 학교 이름 */
-  html:not([data-theme="dark"]) body::after {
+  body::after {
     content: '광주경신여자고등학교  ·  시간표 관리 시스템';
     display: block; margin-top: 40px; padding: 22px 32px;
     background: #666; color: #fff; font-size: 13px; font-weight: 500; text-align: center; letter-spacing: 0;
   }
 
   @media (max-width: 900px) {
-    html:not([data-theme="dark"]) header { padding: 58px 16px 50px !important; }
-    html:not([data-theme="dark"]) header { flex-direction: column; gap: 10px !important; }
-    html:not([data-theme="dark"]) header h1 { font-size: 19px !important; word-break: keep-all; }
-    html:not([data-theme="dark"]) header p { word-break: keep-all; }
-    html:not([data-theme="dark"]) .school-icon { width: 44px !important; height: 44px !important; }
-    html:not([data-theme="dark"]) .tabs { max-width: calc(100% - 32px); margin-top: -26px !important; }
-    html:not([data-theme="dark"]) .panel-title { font-size: 22px !important; }
+    header { padding: 58px 16px 50px !important; }
+    header { flex-direction: column; gap: 10px !important; }
+    header h1 { font-size: 19px !important; word-break: keep-all; }
+    header p { word-break: keep-all; }
+    .school-icon { width: 44px !important; height: 44px !important; }
+    .tabs { max-width: calc(100% - 32px); margin-top: -26px !important; }
+    .panel-title { font-size: 22px !important; }
   }
+
+  /* ---------- 어둡게: 같은 학교 스타일 배치에 어두운 색 ---------- */
+  html[data-theme="dark"] body { background: var(--bg); }
+  html[data-theme="dark"] header {
+    background:
+      radial-gradient(ellipse 300px 80px at 12% 30%, rgba(120,150,255,0.10), rgba(0,0,0,0) 70%),
+      radial-gradient(ellipse 340px 90px at 85% 22%, rgba(235,66,134,0.10), rgba(0,0,0,0) 70%),
+      linear-gradient(180deg, #17203a 0%, #131a2c 55%, var(--bg) 100%) !important;
+  }
+  html[data-theme="dark"] .school-icon { border-color: #2b3550 !important; box-shadow: 0 4px 14px rgba(0,0,0,0.4) !important; }
+  html[data-theme="dark"] header h1 { color: #f1f4fa !important; text-shadow: none; }
+  html[data-theme="dark"] header p { color: #9aa8c4 !important; }
+  html[data-theme="dark"] #admin-btn, html[data-theme="dark"] #ui-theme-btn {
+    background: rgba(28, 34, 48, 0.85) !important; border: 1px solid var(--border) !important; color: var(--text2) !important; box-shadow: 0 2px 8px rgba(0,0,0,0.35) !important;
+  }
+  html[data-theme="dark"] .tabs { background: var(--surface) !important; box-shadow: 0 8px 24px rgba(0,0,0,0.45) !important; border: 1px solid var(--border) !important; }
+  html[data-theme="dark"] .tab-btn { color: var(--text2) !important; }
+  html[data-theme="dark"] .tab-btn:hover { background: rgba(235, 66, 134, 0.12) !important; color: #ff7fb3 !important; }
+  html[data-theme="dark"] .tab-btn.active, html[data-theme="dark"] .tab-btn.active:hover { background: var(--ui-pink) !important; color: #fff !important; }
+  html[data-theme="dark"] .panel-title { color: var(--text) !important; }
+  html[data-theme="dark"] .panel-desc { color: var(--text2) !important; }
+  html[data-theme="dark"] .controls-row, html[data-theme="dark"] .swap-controls, html[data-theme="dark"] .schedule-grid-wrap,
+  html[data-theme="dark"] .sub-list-wrap, html[data-theme="dark"] .teacher-full-grid,
+  html[data-theme="dark"] .tab-panel div[style*="background:var(--surface);"][style*="border-radius:12px"] {
+    border-color: var(--border) !important; box-shadow: 0 6px 20px rgba(0,0,0,0.3) !important;
+  }
+  html[data-theme="dark"] .grid-header, html[data-theme="dark"] .sub-list-header { color: var(--text) !important; }
+  html[data-theme="dark"] select, html[data-theme="dark"] input[type="date"],
+  html[data-theme="dark"] input[type="text"], html[data-theme="dark"] input[type="password"] { background-color: var(--bg) !important; }
+  html[data-theme="dark"] .find-btn[style*="background: var(--surface2)"],
+  html[data-theme="dark"] .find-btn[style*="background:var(--surface2)"] { background: var(--surface2) !important; border-color: var(--border) !important; color: var(--text2) !important; }
+  html[data-theme="dark"] .schedule-table th, html[data-theme="dark"] .full-table th, html[data-theme="dark"] .popup-timetable th { background: var(--surface2) !important; color: var(--text2) !important; }
+  html[data-theme="dark"] .day-label-cell, html[data-theme="dark"] .ft-period-cell, html[data-theme="dark"] .popup-timetable .p-period-cell { background: var(--surface2) !important; color: #8fa2ff !important; }
+  html[data-theme="dark"] .sub-item:hover { background: rgba(87, 121, 217, 0.12) !important; }
+  html[data-theme="dark"] #global-basket { box-shadow: 0 12px 34px rgba(0,0,0,0.55) !important; border: 1px solid var(--border) !important; }
+  html[data-theme="dark"] #global-basket .gb-header { background: #3a4254 !important; }
+  html[data-theme="dark"] #global-basket .gb-item { background: var(--surface) !important; border-bottom-color: var(--border) !important; }
+  html[data-theme="dark"] .sdm-week-btn.selected { background: rgba(235, 66, 134, 0.12) !important; }
+  html[data-theme="dark"] body::after { background: #1b2130; color: #c9d1e0; border-top: 1px solid var(--border); }
 </style>
 <!-- ===== UI 테마 끝 ===== -->
 </head>
