@@ -832,6 +832,270 @@
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<!-- ===== UI 테마 (디자인만 변경, 기능 코드는 그대로) ===== -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script>
+  try { if (localStorage.getItem('kshin_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
+</script>
+<style id="ui-theme">
+  /* ---------- 색상 (라이트 기본) ---------- */
+  :root {
+    --bg: #f4f6fa;
+    --surface: #ffffff;
+    --surface2: #f3f5f9;
+    --border: #e2e7ef;
+    --accent: #3563e9;
+    --accent2: #6a4cf5;
+    --green: #0e9f6e;
+    --amber: #c27a06;
+    --red: #e0464e;
+    --text: #172033;
+    --text2: #556175;
+    --text3: #8d97a8;
+    --ui-font: 'Pretendard Variable', Pretendard, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+    --ui-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+    --ui-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 16px rgba(16, 24, 40, 0.06);
+    --ui-shadow-lg: 0 24px 60px rgba(16, 24, 40, 0.20);
+    --ui-ring: 0 0 0 3px rgba(53, 99, 233, 0.18);
+    --ui-header-bg: rgba(255, 255, 255, 0.86);
+    --ui-overlay: rgba(15, 23, 42, 0.42);
+    --ui-thumb: #cfd6e2;
+    color-scheme: light;
+  }
+  /* ---------- 다크 모드 ---------- */
+  html[data-theme="dark"] {
+    --bg: #0d1016;
+    --surface: #151a23;
+    --surface2: #1c2230;
+    --border: #283042;
+    --accent: #5b8cff;
+    --accent2: #8b7bff;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --text: #e8ecf3;
+    --text2: #9aa4b6;
+    --text3: #667186;
+    --ui-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --ui-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 6px 20px rgba(0, 0, 0, 0.25);
+    --ui-shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+    --ui-ring: 0 0 0 3px rgba(91, 140, 255, 0.25);
+    --ui-header-bg: rgba(13, 16, 22, 0.82);
+    --ui-overlay: rgba(0, 0, 0, 0.6);
+    --ui-thumb: #333c50;
+    color-scheme: dark;
+  }
+
+  /* ---------- 글꼴: 시간표 출력 미리보기(사용자가 고르는 글씨체)는 제외 ---------- */
+  body, body *:not(#myschedule-capture):not(#myschedule-capture *) {
+    font-family: var(--ui-font) !important;
+  }
+  body { background: var(--bg); letter-spacing: -0.01em; -webkit-font-smoothing: antialiased; }
+
+  /* ---------- 헤더 ---------- */
+  header {
+    background: var(--ui-header-bg) !important;
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    padding: 14px 32px !important;
+    padding-right: 220px !important;
+    border-bottom: 1px solid var(--border) !important;
+  }
+  .school-icon { border-radius: 12px !important; box-shadow: var(--ui-shadow-sm); border: 1px solid var(--border); }
+  header h1 { font-size: 18px !important; font-weight: 800 !important; letter-spacing: -0.03em; color: var(--text) !important; }
+  header p { font-size: 12.5px !important; color: var(--text3) !important; margin-top: 3px !important; }
+
+  #admin-btn {
+    top: 19px !important;
+    border-radius: 999px !important;
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    color: var(--text2) !important;
+    font-weight: 600 !important;
+    font-size: 13px !important;
+    padding: 7px 16px !important;
+    box-shadow: var(--ui-shadow-sm);
+    transition: all .15s;
+  }
+  #admin-btn:hover { color: var(--accent) !important; border-color: var(--accent) !important; }
+  #ui-theme-btn {
+    position: fixed; top: 19px; z-index: 600;
+    border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--text2);
+    font-size: 13px; font-weight: 600; padding: 7px 14px; cursor: pointer; box-shadow: var(--ui-shadow-sm); transition: all .15s;
+  }
+  #ui-theme-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* ---------- 탭 메뉴: 한 줄 알약형, 넘치면 가로 스크롤 ---------- */
+  .tabs {
+    margin: 18px 32px 0;
+    padding: 6px !important;
+    gap: 4px !important;
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 14px;
+    box-shadow: var(--ui-shadow);
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 9px 15px !important;
+    border-radius: 10px !important;
+    border: none !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: var(--text2) !important;
+    background: transparent !important;
+    transition: background .15s, color .15s !important;
+  }
+  .tab-btn:hover { background: var(--surface2) !important; color: var(--text) !important; }
+  .tab-btn.active {
+    background: var(--accent) !important;
+    color: #fff !important;
+    box-shadow: 0 4px 12px rgba(53, 99, 233, 0.28);
+  }
+
+  /* ---------- 본문 ---------- */
+  .main { padding: 26px 32px 56px !important; }
+  .panel-title { font-size: 22px !important; font-weight: 800 !important; letter-spacing: -0.03em; color: var(--text); }
+  .panel-desc { font-size: 13.5px !important; color: var(--text2) !important; margin-bottom: 20px !important; }
+
+  /* 카드 */
+  .controls-row, .swap-controls, .schedule-grid-wrap, .sub-list-wrap, .teacher-full-grid,
+  .tab-panel div[style*="background:var(--surface);"][style*="border-radius:12px"] {
+    background: var(--surface) !important;
+    border: 1px solid var(--border);
+    border-radius: 16px !important;
+    box-shadow: var(--ui-shadow);
+  }
+  .controls-row, .swap-controls { padding: 20px 22px !important; gap: 14px 16px !important; }
+  .grid-header, .sub-list-header {
+    background: transparent !important;
+    font-size: 14px !important; font-weight: 700 !important; color: var(--text) !important;
+    padding: 15px 20px !important;
+  }
+  .ctrl-group { gap: 7px !important; }
+  .ctrl-group label {
+    text-transform: none !important; letter-spacing: 0 !important;
+    font-size: 12.5px !important; font-weight: 600 !important; color: var(--text2);
+  }
+
+  /* 입력칸 */
+  select, input[type="date"], input[type="text"], input[type="password"], input[type="search"], input[type="number"], textarea {
+    border-radius: 10px !important;
+    min-height: 40px;
+    font-size: 14px !important;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  select { padding: 8px 32px 8px 12px !important; appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238d97a8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important; background-position: right 12px center !important; }
+  select, input[type="date"] { background-color: var(--bg) !important; }
+  select:focus, input:focus, textarea:focus { box-shadow: var(--ui-ring) !important; border-color: var(--accent) !important; outline: none; }
+  input[type="date"] { color-scheme: inherit !important; }
+  input::placeholder, textarea::placeholder { color: var(--text3); }
+  option[style*="rgb(52, 211, 153)"] { color: var(--green) !important; }
+  option[style*="rgb(90, 96, 117)"] { color: var(--text3) !important; }
+  option[style*="rgb(167, 139, 250)"] { color: var(--accent2) !important; }
+  .date-day-badge { border-radius: 999px !important; padding: 4px 11px !important; font-weight: 700 !important; }
+
+  /* 버튼 */
+  .find-btn {
+    min-height: 40px;
+    padding: 9px 20px !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    font-size: 14px !important;
+    box-shadow: var(--ui-shadow-sm), 0 4px 12px rgba(16, 24, 40, 0.08);
+    transition: transform .15s, box-shadow .15s, filter .15s !important;
+  }
+  .find-btn:not([style*="background"]) { background: linear-gradient(180deg, #4a77f2, var(--accent)) !important; }
+  html[data-theme="dark"] .find-btn:not([style*="background"]) { background: linear-gradient(180deg, #6b97ff, #4a78f0) !important; }
+  .find-btn:hover { transform: translateY(-1px); filter: brightness(1.04); opacity: 1 !important; box-shadow: var(--ui-shadow-sm), 0 8px 18px rgba(16, 24, 40, 0.12); }
+  .find-btn:active { transform: translateY(0); }
+
+  /* ---------- 표 ---------- */
+  .schedule-table th, .full-table th, .popup-timetable th {
+    background: var(--surface2) !important; color: var(--text2) !important; font-weight: 700 !important; font-size: 11.5px !important;
+  }
+  .schedule-table td, .full-table td, .popup-timetable td { border-color: var(--border) !important; }
+  .day-label-cell, .ft-period-cell, .popup-timetable .p-period-cell { background: var(--surface2) !important; color: var(--text2) !important; font-weight: 800 !important; }
+  .cell-subj { font-weight: 700 !important; }
+  .legend { background: transparent !important; padding: 12px 18px !important; }
+  .legend-dot { border-radius: 4px !important; }
+
+  /* 결보강 후보 목록 */
+  .sub-list-content { padding: 14px !important; }
+  .absent-info { border-radius: 12px !important; padding: 14px 16px !important; }
+  .sub-item { background: var(--surface) !important; border-radius: 12px !important; padding: 11px 13px !important; transition: all .15s !important; }
+  .sub-item:hover { transform: translateY(-1px); box-shadow: var(--ui-shadow); }
+  .sub-item-selected { background: rgba(251, 191, 36, 0.12) !important; }
+  .sub-rank { background: var(--green) !important; box-shadow: 0 2px 6px rgba(14, 159, 110, 0.3); }
+  .empty-state { color: var(--text3) !important; padding: 48px 20px !important; }
+  .empty-state .es-icon { opacity: .85; }
+  .no-result { color: var(--text3) !important; }
+
+  /* ---------- 확정 목록 패널 ---------- */
+  #global-basket {
+    border: 1px solid var(--border) !important;
+    border-radius: 16px !important;
+    box-shadow: var(--ui-shadow-lg) !important;
+    background: var(--surface) !important;
+  }
+  #global-basket .gb-header { background: var(--surface) !important; padding: 12px 16px !important; }
+  #global-basket .gb-title { font-size: 13px !important; font-weight: 800 !important; }
+  #global-basket .gb-item { background: var(--surface2) !important; border-radius: 10px !important; border-color: transparent !important; padding: 9px 11px !important; }
+  #global-basket .gb-print-btn { border-radius: 10px !important; padding: 11px !important; background: var(--green) !important; box-shadow: 0 4px 12px rgba(14, 159, 110, 0.25); }
+  #global-basket .gb-toggle { border-radius: 8px !important; }
+
+  /* ---------- 팝업·모달 ---------- */
+  #teacher-popup-overlay, #swap-date-modal-overlay, #admin-overlay, #ms-modal, #plan-compare-modal {
+    background: var(--ui-overlay) !important;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  }
+  #teacher-popup, #swap-date-modal, #admin-modal, #ms-modal .box {
+    border-radius: 20px !important;
+    box-shadow: var(--ui-shadow-lg) !important;
+    border: 1px solid var(--border) !important;
+  }
+  #teacher-popup-header, #admin-modal .am-header { background: var(--surface) !important; }
+  .popup-stat-bar { background: var(--surface2) !important; }
+  .popup-stat-pill { border-radius: 999px !important; }
+  .sdm-week-btn { border-radius: 12px !important; border-width: 1.5px !important; background: var(--surface) !important; }
+  .sdm-week-btn.selected { background: rgba(14, 159, 110, 0.10) !important; }
+  .sdm-confirm, #admin-login-btn, #am-analyze-btn { border-radius: 10px !important; }
+  .sdm-confirm { background: var(--green) !important; }
+  .am-upload-zone { border-radius: 14px !important; }
+
+  /* 사용자 가이드 */
+  #tab-guide div[style*="background:rgba(0,0,0,0.25)"] { background: var(--surface) !important; box-shadow: var(--ui-shadow-sm); border: 1px solid var(--border); }
+  #tab-guide div[style*="background:var(--surface);border:1px solid var(--border);border-radius:14px"] { box-shadow: var(--ui-shadow); border-radius: 16px !important; }
+
+  /* 연쇄 교체 안내 칸 */
+  .chain-panel { border-radius: 14px !important; box-shadow: var(--ui-shadow-sm); }
+  .chain-panel .cp-btn { border-radius: 10px !important; background: var(--surface) !important; }
+
+  /* ---------- 스크롤바 ---------- */
+  ::-webkit-scrollbar { width: 10px !important; height: 10px !important; }
+  ::-webkit-scrollbar-track { background: transparent !important; }
+  ::-webkit-scrollbar-thumb { background: var(--ui-thumb) !important; border-radius: 10px !important; border: 2px solid transparent; background-clip: padding-box !important; }
+
+  /* ---------- 휴대폰·좁은 화면 ---------- */
+  @media (max-width: 900px) {
+    header { padding: 12px 16px !important; padding-right: 16px !important; padding-top: 58px !important; }
+    #admin-btn, #ui-theme-btn { top: 12px !important; }
+    header h1 { font-size: 16px !important; }
+    header p { font-size: 11.5px !important; }
+    .tabs { margin: 12px 16px 0; }
+    .main { padding: 18px 16px 48px !important; }
+    .panel-title { font-size: 19px !important; }
+    .controls-row, .swap-controls { padding: 16px !important; }
+  }
+</style>
+<!-- ===== UI 테마 끝 ===== -->
 </head>
 <body>
 
@@ -5540,5 +5804,31 @@ function downloadMyScheduleAs(type) {
 </script>
 <!-- ===== 교사 시간표 수동 수정 기능 끝 ===== -->
 
+<!-- ===== UI 테마: 밝게/어둡게 전환 버튼 ===== -->
+<script>
+(function () {
+  const btn = document.createElement('button');
+  btn.id = 'ui-theme-btn';
+  btn.type = 'button';
+  const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+  const label = () => { btn.textContent = isDark() ? '☀️ 밝게' : '🌙 어둡게'; btn.title = isDark() ? '밝은 화면으로 보기' : '어두운 화면으로 보기'; };
+  const place = () => {
+    const admin = document.getElementById('admin-btn');
+    const right = admin ? (window.innerWidth - admin.getBoundingClientRect().left) + 8 : 120;
+    btn.style.right = Math.round(right) + 'px';
+  };
+  btn.onclick = () => {
+    if (isDark()) document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', 'dark');
+    try { localStorage.setItem('kshin_theme', isDark() ? 'dark' : 'light'); } catch (e) {}
+    label();
+  };
+  label();
+  document.body.appendChild(btn);
+  place();
+  window.addEventListener('resize', place);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+})();
+</script>
 </body>
 </html>
