@@ -1185,7 +1185,9 @@
   /* 제목: '새소식'처럼 굵게, 아래 분홍 짧은 선 */
   .main { padding-top: 34px !important; }
   .panel-title { font-size: 28px !important; font-weight: 800 !important; color: #222 !important; letter-spacing: -0.04em; }
-  .panel-title::after { content: ''; display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--ui-pink); margin-top: 10px; }
+  .panel-title { display: inline-block; }
+  .panel-title + .panel-desc { display: block; }
+  .panel-title::after { content: ''; display: block; width: 100%; height: 4px; border-radius: 2px; background: var(--ui-pink); margin-top: 8px; }
   .panel-desc { color: #777 !important; }
 
   /* 카드 */
