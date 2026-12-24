@@ -6870,8 +6870,8 @@ function downloadMyScheduleAs(type) {
   $('ai-hint-x').onclick = () => { try { sessionStorage.setItem('kshin_ai_hint_off', '1'); } catch (e) {} updHint(); };
   new MutationObserver(updHint).observe($('ai-panel'), { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(updHint).observe($('ai-bubble'), { attributes: true, attributeFilter: ['class'] });
-  setTimeout(updHint, 1500);
-  setTimeout(compact, 6000); window.addEventListener('scroll', compact, { once: true, passive: true });
+  updHint();
+  compact(); // 첫 화면부터 동그란 경신이 + 안내 말풍선
   // 대화창 머리를 끌어서 옮기기
   (() => {
     const head = document.querySelector('#ai-panel .ai-head'), panel = $('ai-panel');
