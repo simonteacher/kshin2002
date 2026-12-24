@@ -6390,7 +6390,7 @@ function downloadMyScheduleAs(type) {
       const lesson = SCHEDULE[t][day]?.[String(p)];
       return `<div class="ai-card"><div class="t">${esc(t)} · ${esc(date)}(${day}) ${p}교시 ${lesson ? esc(toFullSubject(lesson.subject)) : ''}</div>
         ${recs.length ? `<div class="t">⭐ 추천 교체</div>${recs.map((r, i) => `<div class="ai-row"><span>${i + 1}. <b>${esc(r.name)}</b></span><span>${esc(r.slot)}</span></div>`).join('')}
-        <div class="ai-note">교체 화면에 결과를 띄웠어요. "이 교체로 진행"을 눌러 날짜를 고르고 확정하세요.</div>`
+        <div class="ai-note">교체 화면에 결과를 띄웠어요. "이 교체로 진행"을 누르거나 "1번으로 진행"이라고 말해 주세요.</div>`
         : `<div class="ai-note">교체 화면에 결과를 띄웠어요. 교체 가능한 선생님을 화면에서 확인해 주세요.</div>`}</div>`;
     },
     free_teachers(a) {
@@ -6452,7 +6452,7 @@ function downloadMyScheduleAs(type) {
     }));
     return `<div class="ai-card"><div class="t">${esc(t)} · ${esc(date)}(${day}) ${p}교시 ${lesson ? esc(toFullSubject(lesson.subject)) + ' ' + esc(lesson.room) + '호' : '(수업 없음)'}</div>
       ${subs.length ? subs.slice(0, 5).map((s, i) => `<div class="ai-row"><span>${i + 1}. <b>${esc(s.name)}</b>${s.rec ? ' ⭐' : ''}</span><span>${esc(s.meta)}</span></div>`).join('')
-        + `<div class="ai-note">결보강 화면에 결과를 띄웠어요. 선생님을 눌러 확정하세요.</div>`
+        + `<div class="ai-note">결보강 화면에 결과를 띄웠어요. 선생님을 누르거나 "1번으로 확정"이라고 말해 주세요.</div>`
         : `<div class="ai-note">결보강 화면을 확인해 주세요.</div>`}</div>`;
   }
 
@@ -6482,6 +6482,7 @@ function downloadMyScheduleAs(type) {
     { g: '🗓️ 선생님 시간표', q: ['김시몬 선생님 수요일 시간표', '정용희 선생님 언제 비어?', '김시몬 선생님 목요일 3교시 어디야?', '김시몬 선생님 일주일에 몇 시간이야?'] },
     { g: '🏫 교실·반', q: ['금요일 3교시 빈 교실', '203호 금요일 언제 비어?', '2학년 3반 화요일 시간표', '2-5반 목요일 3교시 무슨 수업?'] },
     { g: '📚 과목·교과', q: ['물리학 가르치는 선생님', '과학과 선생님 누구야?'] },
+    { g: '✅ 확정·인쇄', q: ['1번 선생님으로 확정', '한송이 선생님으로 확정하고 인쇄해줘', '처리부 인쇄해줘'] },
     { g: '💡 사용법', q: ['연쇄 교체는 어떻게 해요?', '처리부 인쇄는 어떻게 해?', '확정 목록 보여줘', '내 이름은 김시몬이야'] }
   ];
   window.KSHIN_AI_EXAMPLES = EXAMPLES;
@@ -6597,6 +6598,15 @@ function downloadMyScheduleAs(type) {
     }
     if (/확정\s*(목록|내역|된|한|건)|처리\s*(목록|내역)|몇\s*건|오늘\s*(결보강|교체)\s*현황/.test(text))
       return { reply: '지금 확정 목록이에요.', action: { type: 'confirmed' } };
+    {
+      const wantPrint = /인쇄|출력|프린트|뽑아/.test(text) && !/시간표|어떻게|방법/.test(text);
+      const rank = +((text.match(/(\d+)\s*(번|순위|등)/) || [])[1] || 0);
+      const wantConfirm = /확정|결정|배정|지정|선택|진행|맡(겨|길|아)|(으로|로)\s*(해|할|하자|부탁|갈|가자|정해)/.test(text) && !/어떻게|방법/.test(text);
+      if (wantConfirm && (rank || teacher) && !when.date && !when.day && !periods.length)
+        return { reply: '', action: { type: 'confirm_pick', teacher, rank, print: wantPrint } };
+      if (wantPrint && !teacher && !hasTime)
+        return { reply: '', action: { type: 'print_all' } };
+    }
     if (teacher && /교체|바꾸|바꿔|바꿀|맞바/.test(text))
       return { reply: `${teacher} 선생님 ${D} ${P}교체 상대를 찾아볼게요.`, action: { type: 'swap', teacher, ...when, periods } };
     if (teacher && /출장|병가|연가|조퇴|외출|결강|보강|연수|공가|휴가|결근|못\s*(가|들어|해|와)|빠지|빠져|비워|자리\s*비/.test(text))
@@ -6655,6 +6665,46 @@ function downloadMyScheduleAs(type) {
     window.__aiChoose = a;
     return `<div class="ai-card"><button class="ai-btn" type="button" data-choose="absence">결강 · 보강 찾기</button><button class="ai-btn" type="button" data-choose="swap">교체 상대 찾기</button><button class="ai-btn" type="button" data-choose="teacher_where">그 시간 수업 보기</button></div>`;
   };
+  // 처리부 인쇄: 팝업이 막히면 버튼으로 다시 열게
+  function doPrint() {
+    const ab = (typeof absenceSelections !== 'undefined' ? absenceSelections : []), sw = (typeof swapSelections !== 'undefined' ? swapSelections : []);
+    if (!ab.length && !sw.length) return `<div class="ai-card">아직 확정한 결보강·교체가 없어서 인쇄할 게 없어요.</div>`;
+    const orig = window.open; let blocked = false;
+    window.open = function () { const w = orig.apply(window, arguments); if (!w) blocked = true; return w; };
+    try { printAll(); } catch (e) { blocked = true; } finally { window.open = orig; }
+    return blocked
+      ? `<div class="ai-card">브라우저가 인쇄 창을 막았어요. 아래 버튼을 눌러 주세요.<div style="margin-top:8px"><button class="ai-btn" type="button" data-aiprint="1">🖨 결보강 처리부 인쇄 (${ab.length + sw.length}건)</button></div></div>`
+      : `<div class="ai-card">🖨 결보강 처리부(${ab.length + sw.length}건) 인쇄 창을 열었어요.<div style="margin-top:8px"><button class="ai-btn" type="button" data-aiprint="1">인쇄 창 다시 열기</button></div></div>`;
+  }
+  ACT.print_all = () => doPrint();
+  const visible = id => { const el = document.getElementById(id); return !!(el && el.classList.contains('active')); };
+  ACT.confirm_pick = a => {
+    // 결보강 화면
+    const items = [...document.querySelectorAll('#sub-list .sub-item[data-teacher]')].map(el => el.dataset.teacher);
+    const at = document.getElementById('absent-teacher')?.value, day = document.getElementById('absent-day')?.value, per = document.getElementById('absent-period')?.value;
+    const recNames = [...document.querySelectorAll('.rec-panel .rp-name')].map(el => el.textContent.trim());
+    const useSwap = visible('tab-swap') && recNames.length && window.__recSwapTags;
+    if (!useSwap && items.length && at && day && per) {
+      const pick = a.rank ? items[a.rank - 1] : (items.includes(matchTeacher(a.teacher)) ? matchTeacher(a.teacher) : null);
+      if (!pick) return `<div class="ai-card">${a.rank ? `${a.rank}번 후보가 없어요.` : `${esc(a.teacher)} 선생님은 이 시간 보강 후보가 아니에요.`}<div class="ai-note">지금 후보: ${items.map((n, i) => `${i + 1}. ${esc(n)}`).join(' · ')}</div></div>`;
+      const before = absenceSelections.length;
+      confirmAbsence(at, day, per, pick);
+      if (absenceSelections.length === before && !absenceSelections.some(s => s.absentTeacher === at && s.day === day && String(s.period) === String(per) && s.subTeacher === pick))
+        return `<div class="ai-card">확정을 취소했어요.</div>`;
+      const ok = `<div class="ai-card">✅ <b>${esc(at)}</b> 선생님 ${esc(day)}요일 ${esc(per)}교시 → <b>${esc(pick)}</b> 선생님 보강으로 확정했어요.<div class="ai-note">오른쪽 확정 목록에 담겼어요. 지금까지 결보강 ${absenceSelections.length}건 · 교체 ${swapSelections.length}건</div></div>`;
+      return ok + (a.print ? doPrint() : `<div class="ai-card"><button class="ai-btn" type="button" data-aiprint="1">🖨 처리부 인쇄</button></div>`);
+    }
+    // 교체 화면: 추천 TOP 3 중에서
+    if (recNames.length && window.__recSwapTags) {
+      const t = a.teacher ? matchTeacher(a.teacher) : null;
+      const idx = a.rank ? a.rank - 1 : recNames.indexOf(t);
+      if (idx < 0 || !window.__recSwapTags[idx]) return `<div class="ai-card">추천 교체에 ${a.rank ? a.rank + '번이' : esc(a.teacher) + ' 선생님이'} 없어요.<div class="ai-note">지금 추천: ${recNames.map((n, i) => `${i + 1}. ${esc(n)}`).join(' · ')}</div></div>`;
+      window.__aiPrintAfterSwap = !!a.print;
+      window.__recSwapTags[idx].click();
+      return `<div class="ai-card">🔄 <b>${esc(recNames[idx])}</b> 선생님과의 교체를 골랐어요. 화면에 뜬 창에서 <b>교체 날짜</b>를 고르고 확정해 주세요.${a.print ? '<div class="ai-note">확정한 뒤 "인쇄해줘"라고 하시면 처리부를 열어 드려요.</div>' : ''}</div>`;
+    }
+    return `<div class="ai-card">먼저 결강·보강이나 교체 후보를 찾아야 확정할 수 있어요.<div class="ai-note">예: "구형동 선생님 17일 3교시 출장" → "1번으로 확정하고 인쇄해줘"</div></div>`;
+  };
   ACT.confirmed = () => {
     const ab = (typeof absenceSelections !== 'undefined' ? absenceSelections : []), sw = (typeof swapSelections !== 'undefined' ? swapSelections : []);
     if (!ab.length && !sw.length) return `<div class="ai-card">아직 확정한 항목이 없어요.</div>`;
@@ -6662,7 +6712,7 @@ function downloadMyScheduleAs(type) {
     return `<div class="ai-card"><div class="t">결보강 ${ab.length}건 · 교체 ${sw.length}건</div>
       ${ab.map(s => `<div class="ai-row"><span>${esc(s.absentTeacher)} → <b>${esc(s.subTeacher)}</b></span><span>${esc(disp(s.dateVal, s.day))} ${esc(s.period)}교시 보강</span></div>`).join('')}
       ${sw.map(s => `<div class="ai-row"><span>${esc(s.myTeacher)} ↔ <b>${esc(s.swapTeacher)}</b></span><span>${esc(disp(s.myDateVal, s.myDay))} ${esc(s.myPeriod)}교시 교체</span></div>`).join('')}
-      <div class="ai-note">인쇄는 오른쪽 확정 목록의 "결보강 처리부 인쇄"를 눌러 주세요.</div></div>`;
+      <div class="ai-note">"인쇄해줘"라고 하시거나 오른쪽 확정 목록의 "결보강 처리부 인쇄"를 눌러 주세요.</div></div>`;
   };
   ACT.common_free = a => {
     const ts = a.teachers.map(matchTeacher).filter(Boolean);
@@ -6761,7 +6811,7 @@ function downloadMyScheduleAs(type) {
       const target = kind === 'absence' ? document.getElementById('sub-list') : (document.querySelector('.rec-panel') || document.getElementById('swap-result'));
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
       const b = $('ai-bubble');
-      b.querySelector('.txt').textContent = kind === 'absence' ? '화면에 보강 후보를 띄웠어요. 선생님을 눌러 확정하세요.' : '화면에 추천 교체를 띄웠어요. "이 교체로 진행"을 눌러 확정하세요.';
+      b.querySelector('.txt').textContent = kind === 'absence' ? '화면에 보강 후보를 띄웠어요. 선생님을 누르거나 "1번으로 확정"이라고 말해 주세요.' : '화면에 추천 교체를 띄웠어요. "이 교체로 진행"을 눌러 확정하세요.';
       b.classList.add('show');
       clearTimeout(handOver._t); handOver._t = setTimeout(() => b.classList.remove('show'), 7000);
     }, 700);
@@ -6800,8 +6850,8 @@ function downloadMyScheduleAs(type) {
 
   $('ai-mode').textContent = KSHIN_AI_URL ? 'AI 연결됨' : '바로 동작';
   $('ai-note').textContent = KSHIN_AI_URL
-    ? '보통 질문은 이 컴퓨터 안에서 바로 처리하고, 이해하지 못한 질문만 Google Gemini(무료)로 보내요. 민감한 개인정보는 적지 마세요. 확정·인쇄는 화면에서 직접 해 주세요.'
-    : '질문은 이 컴퓨터 안에서만 처리돼요(외부로 보내지 않음). 확정·인쇄는 화면에서 직접 해 주세요.';
+    ? '보통 질문은 이 컴퓨터 안에서 바로 처리하고, 이해하지 못한 질문만 Google Gemini(무료)로 보내요. 민감한 개인정보는 적지 마세요. 확정할 때는 확인 창이 한 번 더 떠요.'
+    : '질문은 이 컴퓨터 안에서만 처리돼요(외부로 보내지 않음). 확정할 때는 확인 창이 한 번 더 떠요.';
 
   // ---------- 이벤트 ----------
   $('ai-fab').onclick = () => { const p = $('ai-panel'); p.classList.toggle('open'); if (p.classList.contains('open')) { if (!$('ai-log').children.length) welcome(); $('ai-input').focus(); } };
@@ -6853,6 +6903,7 @@ function downloadMyScheduleAs(type) {
     const ab = e.target.closest('[data-abs]');
     if (ab && window.__aiAbs) { const { t, date, reason } = window.__aiAbs; window.__aiScreen = null; addMsg(runAbsence(t, date, ab.dataset.abs, reason), 'bot'); handOver(); }
     const ch = e.target.closest('[data-choose]');
+    if (e.target.closest('[data-aiprint]')) { if (typeof printAll === 'function') printAll(); return; }
     if (ch && window.__aiChoose) { const a = Object.assign({}, window.__aiChoose, { type: ch.dataset.choose }); showResult('', a); }
   });
 })();
