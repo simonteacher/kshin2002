@@ -6241,6 +6241,13 @@ function downloadMyScheduleAs(type) {
   #ai-fab.compact { width: 60px; height: 60px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
   #ai-fab.compact .ks-mascot { margin: 0; width: 50px; height: 50px; }
   #ai-fab.compact:hover { width: auto; padding: 0 20px 0 8px; font-size: 15px; gap: 8px; }
+  #ai-hint { position: fixed; right: 92px; bottom: 34px; z-index: 1490; display: none; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-radius: 16px; background: #fff; color: var(--ui-hd, #16213d); border: 2px solid #eb4286; font-size: 14px; font-weight: 800; white-space: nowrap; cursor: pointer; box-shadow: 0 10px 24px rgba(10,16,30,0.18); animation: hintBob 2.4s ease-in-out infinite; }
+  #ai-hint::after { content: ''; position: absolute; right: -9px; top: 50%; margin-top: -7px; border: 7px solid transparent; border-left: 9px solid #eb4286; border-right: 0; }
+  #ai-hint.show { display: flex; }
+  #ai-hint button { border: 0; background: transparent; color: #8a93a6; font-size: 13px; cursor: pointer; padding: 2px 4px; }
+  html[data-theme="dark"] #ai-hint { background: #1d2740; color: #fff; }
+  @keyframes hintBob { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-5px); } }
+  @media (max-width: 1099px) { #ai-hint { bottom: 88px; right: 84px; font-size: 13px; } }
   #ai-bubble { position: fixed; right: 20px; bottom: 90px; z-index: 1500; display: none; align-items: center; gap: 10px; max-width: min(380px, calc(100vw - 24px)); padding: 11px 12px 11px 14px; border-radius: 14px; background: var(--ui-hd, #16213d); color: #fff; font-size: 13px; line-height: 1.5; box-shadow: 0 12px 30px rgba(10, 16, 30, 0.3); }
   #ai-bubble.show { display: flex; animation: pop .2s ease-out; }
   #ai-bubble button { flex-shrink: 0; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.1); color: #fff; border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 700; cursor: pointer; }
@@ -6253,6 +6260,7 @@ function downloadMyScheduleAs(type) {
 </style>
 
 <button id="ai-fab" type="button" aria-label="AI 도우미 경신이 열기"><span class="ks-mascot"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 104" aria-hidden="true"><g transform="rotate(0 50.00 25.00)"><ellipse cx="50.00" cy="25.00" rx="17" ry="15" fill="#D4004F"/><ellipse cx="50.00" cy="22.50" rx="11.5" ry="8.5" fill="#fff"/></g><g transform="rotate(72 75.68 43.66)"><ellipse cx="75.68" cy="43.66" rx="17" ry="15" fill="#D4004F"/><ellipse cx="75.68" cy="41.16" rx="11.5" ry="8.5" fill="#fff"/></g><g transform="rotate(144 65.87 73.84)"><ellipse cx="65.87" cy="73.84" rx="17" ry="15" fill="#D4004F"/><ellipse cx="65.87" cy="71.34" rx="11.5" ry="8.5" fill="#fff"/></g><g transform="rotate(216 34.13 73.84)"><ellipse cx="34.13" cy="73.84" rx="17" ry="15" fill="#D4004F"/><ellipse cx="34.13" cy="71.34" rx="11.5" ry="8.5" fill="#fff"/></g><g transform="rotate(288 24.32 43.66)"><ellipse cx="24.32" cy="43.66" rx="17" ry="15" fill="#D4004F"/><ellipse cx="24.32" cy="41.16" rx="11.5" ry="8.5" fill="#fff"/></g><circle cx="50" cy="52" r="25" fill="#D4004F"/><circle cx="50" cy="53" r="21" fill="#fff8f4"/><g class="ks-eyes"><ellipse cx="41.5" cy="51" rx="3.4" ry="4.4" fill="#3b2430"/><ellipse cx="58.5" cy="51" rx="3.4" ry="4.4" fill="#3b2430"/><circle cx="42.6" cy="49.4" r="1.3" fill="#fff"/><circle cx="59.6" cy="49.4" r="1.3" fill="#fff"/></g><ellipse cx="36" cy="58.5" rx="4" ry="2.6" fill="#ff8fb1" opacity=".75"/><ellipse cx="64" cy="58.5" rx="4" ry="2.6" fill="#ff8fb1" opacity=".75"/><path d="M45 59 q5 5.5 10 0" fill="none" stroke="#3b2430" stroke-width="2.2" stroke-linecap="round"/></svg></span>AI 도우미 경신이</button>
+<div id="ai-hint" role="button" tabindex="0"><span>경신이에게 무엇이든 물어보세요!!</span><button type="button" id="ai-hint-x" aria-label="안내 닫기">✕</button></div>
 <div id="ai-bubble" role="status"><span class="txt"></span><button type="button" id="ai-bubble-open">대화 다시 보기</button></div>
 <div id="ai-panel" role="dialog" aria-label="AI 도우미 경신이">
   <div class="ai-head">
@@ -6800,7 +6808,19 @@ function downloadMyScheduleAs(type) {
   $('ai-close').onclick = () => $('ai-panel').classList.remove('open');
   $('ai-bubble-open').onclick = () => { $('ai-bubble').classList.remove('show'); $('ai-panel').classList.add('open'); $('ai-log').scrollTop = $('ai-log').scrollHeight; };
   // 버튼은 처음 6초 뒤(또는 스크롤하면) 동그란 캐릭터만 남겨서 화면을 덜 가리게
-  const compact = () => $('ai-fab').classList.add('compact');
+  const compact = () => { $('ai-fab').classList.add('compact'); updHint(); };
+  // 처음 보는 선생님을 위한 말풍선: 대화창이 닫혀 있을 때만, ✕로 닫으면 이번 접속 동안 숨김
+  function updHint() {
+    let off = false; try { off = sessionStorage.getItem('kshin_ai_hint_off') === '1'; } catch (e) {}
+    const show = !off && $('ai-fab').classList.contains('compact') && !$('ai-panel').classList.contains('open') && !$('ai-bubble').classList.contains('show');
+    $('ai-hint').classList.toggle('show', show);
+  }
+  $('ai-hint').onclick = e => { if (e.target.id === 'ai-hint-x') return; $('ai-fab').click(); };
+  $('ai-hint').onkeydown = e => { if (e.key === 'Enter') $('ai-fab').click(); };
+  $('ai-hint-x').onclick = () => { try { sessionStorage.setItem('kshin_ai_hint_off', '1'); } catch (e) {} updHint(); };
+  new MutationObserver(updHint).observe($('ai-panel'), { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(updHint).observe($('ai-bubble'), { attributes: true, attributeFilter: ['class'] });
+  setTimeout(updHint, 1500);
   setTimeout(compact, 6000); window.addEventListener('scroll', compact, { once: true, passive: true });
   // 대화창 머리를 끌어서 옮기기
   (() => {
