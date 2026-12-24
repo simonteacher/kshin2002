@@ -2001,6 +2001,16 @@
     </div>
   </div>
 
+  <!-- AI 도우미 경신이 -->
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:14px;">
+    <div style="background:var(--surface2);padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;">
+      <span style="font-size:20px">🌸</span>
+      <div><div style="font-size:14px;font-weight:900">AI 도우미 경신이에게 물어보세요</div>
+      <div style="font-size:12px;color:var(--text2);margin-top:2px">오른쪽 아래 <b>AI 도우미 경신이</b> 버튼을 누르고 말로 물어보면, 실제 시간표로 찾아서 화면까지 채워 줘요. 아래 예시를 누르면 바로 물어봐요. (질문은 이 컴퓨터 안에서만 처리돼요)</div></div>
+    </div>
+    <div id="ai-guide-examples" style="padding:16px 20px 8px"></div>
+  </div>
+
   <!-- 결보강 확인 탭 -->
   <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:14px;">
     <div style="background:var(--surface2);padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;">
@@ -6170,6 +6180,664 @@ function downloadMyScheduleAs(type) {
 })();
 </script>
 <!-- ===== 보강·교체 교사 추천 끝 ===== -->
+
+<!-- ===== AI 도우미 (선생님용) ===== -->
+<style>
+  #ai-fab { position: fixed; right: 20px; bottom: 20px; z-index: 1500; display: flex; align-items: center; gap: 8px; height: 54px; padding: 0 20px 0 14px; border: none; border-radius: 999px; background: var(--ui-hd, #16213d); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 10px 28px rgba(10, 16, 30, 0.35); transition: transform .15s; }
+  #ai-fab:hover { transform: translateY(-2px); }
+  #ai-fab .dot { width: 8px; height: 8px; border-radius: 50%; background: #4cd6a0; box-shadow: 0 0 0 3px rgba(76, 214, 160, 0.25); }
+  html[data-theme="dark"] #ai-fab { background: var(--accent); color: #0e131c; }
+  #ai-panel { position: fixed; right: 20px; bottom: 82px; z-index: 1500; width: 400px; max-width: calc(100vw - 24px); height: min(620px, calc(100vh - 110px)); display: none; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 24px 60px rgba(10, 16, 30, 0.28); overflow: hidden; }
+  #ai-panel.open { display: flex; }
+  .ai-head { background: var(--ui-hd, #16213d); color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .ai-head .ai-ic { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .ai-head b { display: block; font-size: 15px; }
+  .ai-head small { color: #aab6d3; font-size: 11.5px; }
+  .ai-head button { margin-left: auto; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-size: 15px; }
+  #ai-log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
+  .ai-msg { max-width: 88%; padding: 10px 13px; border-radius: 14px; font-size: 13.5px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+  .ai-msg.me { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  html[data-theme="dark"] .ai-msg.me { color: #0e131c; }
+  .ai-msg.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 4px; }
+  .ai-msg.err { border-color: rgba(217, 61, 74, 0.4); color: var(--red); }
+  .ai-card { margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 8px; }
+  .ai-card .t { font-size: 12px; font-weight: 700; color: var(--text2); margin-bottom: 6px; }
+  .ai-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .ai-chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--border); color: var(--text); }
+  .ai-chip.rec { border-color: rgba(245, 158, 11, 0.6); background: rgba(245, 158, 11, 0.1); font-weight: 700; }
+  .ai-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .ai-row:last-child { border-bottom: none; }
+  .ai-row span:last-child { color: var(--text2); text-align: right; }
+  .ai-btn { margin-top: 8px; margin-right: 4px; padding: 6px 11px; border-radius: 8px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font-size: 12px; font-weight: 700; cursor: pointer; }
+  .ai-btn:hover { background: var(--ui-soft, #eaf0ff); }
+  .ai-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .ai-examples button { font-size: 12px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; text-align: left; }
+  .ai-examples button:hover { border-color: var(--accent); color: var(--accent); }
+  .ai-typing { display: inline-flex; gap: 4px; }
+  .ai-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); animation: aiDot 1s infinite; }
+  .ai-typing i:nth-child(2) { animation-delay: .15s; } .ai-typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes aiDot { 0%, 100% { opacity: .3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+  .ai-foot { border-top: 1px solid var(--border); padding: 10px; background: var(--surface); flex-shrink: 0; }
+  .ai-foot form { display: flex; gap: 8px; }
+  .ai-foot textarea { flex: 1; resize: none; height: 42px; max-height: 110px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); color: var(--text); font-size: 13.5px; line-height: 1.5; font-family: inherit; }
+  .ai-foot textarea:focus { outline: none; border-color: var(--accent); box-shadow: var(--ui-ring); }
+  .ai-foot button { height: 42px; padding: 0 16px; border: none; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; }
+  html[data-theme="dark"] .ai-foot button { color: #0e131c; }
+  .ai-foot button:disabled { opacity: .5; cursor: default; }
+  .ai-note { font-size: 10.5px; color: var(--text3); margin-top: 6px; line-height: 1.5; }
+  .ks-mascot { display: inline-block; line-height: 0; }
+  .ks-mascot svg { width: 100%; height: 100%; display: block; }
+  .ks-mascot .ks-eyes { transform-box: fill-box; transform-origin: center; animation: ksBlink 4.5s infinite; }
+  @keyframes ksBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+  #ai-fab .ks-mascot { width: 44px; height: 44px; margin-left: -8px; padding: 3px; background: #fff; border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,0.2); animation: ksBob 2.6s ease-in-out infinite; }
+  @keyframes ksBob { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-3px) rotate(-6deg); } }
+  .ai-head .ai-ic { background: #fff !important; padding: 3px; }
+  .ai-head .ai-ic .ks-mascot { width: 32px; height: 33px; }
+  .ai-line { display: flex; gap: 8px; align-items: flex-start; align-self: flex-start; max-width: 94%; }
+  .ai-line .ks-mascot { width: 30px; height: 31px; flex-shrink: 0; margin-top: 2px; }
+  .ai-line .ai-msg { max-width: none; }
+  .ai-mode { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; font-size: 10.5px; background: rgba(76, 214, 160, 0.18); color: #7ff0c4; vertical-align: 1px; }
+  @media (prefers-reduced-motion: reduce) { #ai-fab .ks-mascot, .ks-mascot .ks-eyes { animation: none; } }
+  #ai-fab.compact { width: 60px; height: 60px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+  #ai-fab.compact .ks-mascot { margin: 0; width: 50px; height: 50px; }
+  #ai-fab.compact:hover { width: auto; padding: 0 20px 0 8px; font-size: 15px; gap: 8px; }
+  #ai-bubble { position: fixed; right: 20px; bottom: 90px; z-index: 1500; display: none; align-items: center; gap: 10px; max-width: min(380px, calc(100vw - 24px)); padding: 11px 12px 11px 14px; border-radius: 14px; background: var(--ui-hd, #16213d); color: #fff; font-size: 13px; line-height: 1.5; box-shadow: 0 12px 30px rgba(10, 16, 30, 0.3); }
+  #ai-bubble.show { display: flex; animation: pop .2s ease-out; }
+  #ai-bubble button { flex-shrink: 0; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.1); color: #fff; border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (max-width: 1099px) {
+    #ai-bubble { bottom: 140px; right: 12px; }
+    #ai-fab { bottom: 78px; right: 14px; height: 46px; }
+    #ai-panel { right: 12px; bottom: 132px; height: calc(100vh - 150px); }
+  }
+</style>
+
+<button id="ai-fab" type="button" aria-label="AI 도우미 경신이 열기"><span class="ks-mascot"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 104" aria-hidden="true"><g transform="rotate(0 50.00 25.00)"><ellipse cx="50.00" cy="25.00" rx="17" ry="15" fill="#D4004F"/><ellipse cx="50.00" cy="22.50" rx="11.5" ry="8.5" fill="#fff"/></g><g transform="rotate(72 75.68 43.66)"><ellipse cx="75.68" cy="43.66" rx="17" ry="15" fill="#D4004F"/><ellipse cx="75.68" cy="41.16" rx="11.5" ry="8.5" fill="#fff"/></g><g transform="rotate(144 65.87 73.84)"><ellipse cx="65.87" cy="73.84" rx="17" ry="15" fill="#D4004F"/><ellipse cx="65.87" cy="71.34" rx="11.5" ry="8.5" fill="#fff"/></g><g transform="rotate(216 34.13 73.84)"><ellipse cx="34.13" cy="73.84" rx="17" ry="15" fill="#D4004F"/><ellipse cx="34.13" cy="71.34" rx="11.5" ry="8.5" fill="#fff"/></g><g transform="rotate(288 24.32 43.66)"><ellipse cx="24.32" cy="43.66" rx="17" ry="15" fill="#D4004F"/><ellipse cx="24.32" cy="41.16" rx="11.5" ry="8.5" fill="#fff"/></g><circle cx="50" cy="52" r="25" fill="#D4004F"/><circle cx="50" cy="53" r="21" fill="#fff8f4"/><g class="ks-eyes"><ellipse cx="41.5" cy="51" rx="3.4" ry="4.4" fill="#3b2430"/><ellipse cx="58.5" cy="51" rx="3.4" ry="4.4" fill="#3b2430"/><circle cx="42.6" cy="49.4" r="1.3" fill="#fff"/><circle cx="59.6" cy="49.4" r="1.3" fill="#fff"/></g><ellipse cx="36" cy="58.5" rx="4" ry="2.6" fill="#ff8fb1" opacity=".75"/><ellipse cx="64" cy="58.5" rx="4" ry="2.6" fill="#ff8fb1" opacity=".75"/><path d="M45 59 q5 5.5 10 0" fill="none" stroke="#3b2430" stroke-width="2.2" stroke-linecap="round"/></svg></span>AI 도우미 경신이</button>
+<div id="ai-bubble" role="status"><span class="txt"></span><button type="button" id="ai-bubble-open">대화 다시 보기</button></div>
+<div id="ai-panel" role="dialog" aria-label="AI 도우미 경신이">
+  <div class="ai-head">
+    <div class="ai-ic"><span class="ks-mascot"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 104" aria-hidden="true"><g transform="rotate(0 50.00 25.00)"><ellipse cx="50.00" cy="25.00" rx="17" ry="15" fill="#D4004F"/><ellipse cx="50.00" cy="22.50" rx="11.5" ry="8.5" fill="#fff"/></g><g transform="rotate(72 75.68 43.66)"><ellipse cx="75.68" cy="43.66" rx="17" ry="15" fill="#D4004F"/><ellipse cx="75.68" cy="41.16" rx="11.5" ry="8.5" fill="#fff"/></g><g transform="rotate(144 65.87 73.84)"><ellipse cx="65.87" cy="73.84" rx="17" ry="15" fill="#D4004F"/><ellipse cx="65.87" cy="71.34" rx="11.5" ry="8.5" fill="#fff"/></g><g transform="rotate(216 34.13 73.84)"><ellipse cx="34.13" cy="73.84" rx="17" ry="15" fill="#D4004F"/><ellipse cx="34.13" cy="71.34" rx="11.5" ry="8.5" fill="#fff"/></g><g transform="rotate(288 24.32 43.66)"><ellipse cx="24.32" cy="43.66" rx="17" ry="15" fill="#D4004F"/><ellipse cx="24.32" cy="41.16" rx="11.5" ry="8.5" fill="#fff"/></g><circle cx="50" cy="52" r="25" fill="#D4004F"/><circle cx="50" cy="53" r="21" fill="#fff8f4"/><g class="ks-eyes"><ellipse cx="41.5" cy="51" rx="3.4" ry="4.4" fill="#3b2430"/><ellipse cx="58.5" cy="51" rx="3.4" ry="4.4" fill="#3b2430"/><circle cx="42.6" cy="49.4" r="1.3" fill="#fff"/><circle cx="59.6" cy="49.4" r="1.3" fill="#fff"/></g><ellipse cx="36" cy="58.5" rx="4" ry="2.6" fill="#ff8fb1" opacity=".75"/><ellipse cx="64" cy="58.5" rx="4" ry="2.6" fill="#ff8fb1" opacity=".75"/><path d="M45 59 q5 5.5 10 0" fill="none" stroke="#3b2430" stroke-width="2.2" stroke-linecap="round"/></svg></span></div>
+    <div><b>경신이 <span class="ai-mode" id="ai-mode"></span></b><small>말로 물어보세요 · 답은 실제 시간표로 계산해요</small></div>
+    <button type="button" id="ai-close" aria-label="닫기">✕</button>
+  </div>
+  <div id="ai-log"></div>
+  <div class="ai-foot">
+    <form id="ai-form">
+      <textarea id="ai-input" placeholder="예: 구형동 선생님 17일 3교시 출장이에요" rows="1"></textarea>
+      <button type="submit" id="ai-send">보내기</button>
+    </form>
+    <div class="ai-note" id="ai-note"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ▼ 구글 Apps Script 배포 주소를 여기에 넣으면 연결됩니다.
+  const KSHIN_AI_URL = '';
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const DAYS5 = ['월', '화', '수', '목', '금'];
+  const history = [];
+  let busy = false;
+  const MASCOT = document.querySelector('#ai-fab .ks-mascot').innerHTML;
+
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const dayOf = dv => { const [y, m, d] = dv.split('-').map(Number); return '일월화수목금토'[new Date(y, m - 1, d).getDay()]; };
+  const todayStr = () => { const d = new Date(); return `${ymd(d)} (${'일월화수목금토'[d.getDay()]}요일)`; };
+  const nextDateOf = day => { const idx = '일월화수목금토'.indexOf(day); const d = new Date(); for (let i = 0; i < 8; i++) { if (d.getDay() === idx) return ymd(d); d.setDate(d.getDate() + 1); } return ''; };
+
+  function matchTeacher(name) {
+    const n = String(name || '').replace(/\s|선생님|쌤|교사/g, '');
+    if (!n) return null;
+    if (SCHEDULE[n]) return n;
+    const hit = ALL_TEACHERS.filter(t => t.includes(n) || n.includes(t));
+    return hit.length === 1 ? hit[0] : (hit[0] || null);
+  }
+  function matchDept(dept) {
+    const d = String(dept || '').replace(/\s/g, '');
+    if (!d) return null;
+    const base = d.replace(/과$/, '');
+    const keys = Object.keys(SUBJECT_GROUPS);
+    return keys.find(k => k === d) || keys.find(k => k.replace(/과$/, '') === base) || keys.find(k => k.startsWith(base)) || null;
+  }
+  const periodsOf = a => (Array.isArray(a.periods) ? a.periods : [a.period]).map(Number).filter(p => p >= 1 && p <= 7);
+  function resolveDay(a) {
+    let date = /^\d{4}-\d{2}-\d{2}$/.test(a.date || '') ? a.date : '';
+    let day = DAYS5.includes(a.day) ? a.day : '';
+    if (date) day = dayOf(date);
+    return { date, day };
+  }
+
+  // ---------- 화면 ----------
+  function addMsg(html, who, cls) {
+    const el = document.createElement('div');
+    el.className = 'ai-msg ' + who + (cls ? ' ' + cls : '');
+    el.innerHTML = html;
+    let node = el;
+    if (who === 'bot') {
+      node = document.createElement('div');
+      node.className = 'ai-line';
+      node.innerHTML = `<span class="ks-mascot">${MASCOT}</span>`;
+      node.appendChild(el);
+    }
+    $('ai-log').appendChild(node);
+    $('ai-log').scrollTop = $('ai-log').scrollHeight;
+    el.remove = () => node.remove();
+    return el;
+  }
+  function welcome() {
+    addMsg(`안녕하세요! 경신여고 시간표 도우미 <b>경신이</b>예요 🌸<br>결강·교체·빈 시간·빈 교실·반 시간표를 말로 물어보시면 찾아 드릴게요. 아래 예시를 눌러 보세요.` + ACT.examples({}), 'bot');
+    $('ai-log').scrollTop = 0;
+  }
+  function clickTab(name) {
+    const b = document.querySelector(`.tab-btn[onclick*="'${name}'"]`);
+    if (b) b.click();
+  }
+
+  // ---------- 동작: 프로그램이 실제 시간표로 계산 ----------
+  const ACT = {
+    absence(a) {
+      const t = matchTeacher(a.teacher);
+      if (!t) return `<div class="ai-card">선생님 이름(${esc(a.teacher || '?')})을 시간표에서 찾지 못했어요. 성과 이름을 함께 적어 주세요.</div>`;
+      let { date, day } = resolveDay(a);
+      if (!date && day) date = nextDateOf(day);
+      if (!date) return `<div class="ai-card">날짜를 알려 주세요. 예: "17일", "다음 주 수요일"</div>`;
+      day = dayOf(date);
+      if (!DAYS5.includes(day)) return `<div class="ai-card">${esc(date)}은 ${day}요일이라 수업이 없어요.</div>`;
+      const ps = periodsOf(a);
+      const lessons = Object.keys(SCHEDULE[t][day] || {}).map(Number).sort((x, y) => x - y);
+      const okP = p => lessons.includes(p) || (day === '수' && p >= 6);
+      const list = ps.length ? ps.filter(okP) : lessons;
+      const skipped = ps.filter(p => !okP(p));
+      if (!list.length) return `<div class="ai-card">${esc(t)} 선생님은 ${esc(date)}(${day}) ${ps.length ? ps.join('·') + '교시에' : ''} 수업이 없어요.${lessons.length ? `<br>그날 수업: ${lessons.map(p => p + '교시').join(', ')}` : ''}</div>`;
+      const skipNote = skipped.length ? `<div class="ai-note">${skipped.join('·')}교시는 수업이 없어서 뺐어요.</div>` : '';
+      window.__aiAbs = { t, date, reason: a.reason || '' };
+      return skipNote + runAbsence(t, date, list[0], a.reason || '') + (list.length > 1
+        ? `<div class="ai-card"><div class="t">다른 교시도 보기</div>${list.map(p => `<button class="ai-btn" type="button" data-abs="${p}">${p}교시</button>`).join('')}</div>` : '');
+    },
+    swap(a) {
+      const t = matchTeacher(a.teacher);
+      if (!t) return `<div class="ai-card">선생님 이름(${esc(a.teacher || '?')})을 시간표에서 찾지 못했어요.</div>`;
+      let { date, day } = resolveDay(a);
+      if (!date && day) date = nextDateOf(day);
+      if (!date) return `<div class="ai-card">날짜를 알려 주세요.</div>`;
+      day = dayOf(date);
+      if (!DAYS5.includes(day)) return `<div class="ai-card">${esc(date)}은 ${day}요일이라 수업이 없어요.</div>`;
+      const sl = Object.keys(SCHEDULE[t][day] || {}).map(Number).sort((x, y) => x - y);
+      const want = periodsOf(a)[0];
+      if (want && !sl.includes(want)) return `<div class="ai-card">${esc(t)} 선생님은 ${esc(date)}(${day}) ${want}교시에 수업이 없어요.${sl.length ? `<br>그날 수업: ${sl.map(x => x + '교시').join(', ')}` : ''}</div>`;
+      const p = want || sl[0];
+      if (!p) return `<div class="ai-card">${esc(t)} 선생님은 ${day}요일에 수업이 없어요.</div>`;
+      clickTab('swap');
+      $('swap-teacher').value = t; $('swap-date').value = date; syncDayFromDate('swap');
+      $('swap-period').value = String(p);
+      if ($('swap-reason') && a.reason) $('swap-reason').value = a.reason;
+      showSwapTable();
+      window.__aiScreen = 'swap';
+      const recs = [...document.querySelectorAll('.rec-panel .rp-card')].map(c => ({
+        name: c.querySelector('.rp-name')?.textContent || '', slot: c.querySelector('.rp-slot')?.textContent || ''
+      }));
+      const lesson = SCHEDULE[t][day]?.[String(p)];
+      return `<div class="ai-card"><div class="t">${esc(t)} · ${esc(date)}(${day}) ${p}교시 ${lesson ? esc(toFullSubject(lesson.subject)) : ''}</div>
+        ${recs.length ? `<div class="t">⭐ 추천 교체</div>${recs.map((r, i) => `<div class="ai-row"><span>${i + 1}. <b>${esc(r.name)}</b></span><span>${esc(r.slot)}</span></div>`).join('')}
+        <div class="ai-note">교체 화면에 결과를 띄웠어요. "이 교체로 진행"을 눌러 날짜를 고르고 확정하세요.</div>`
+        : `<div class="ai-note">교체 화면에 결과를 띄웠어요. 교체 가능한 선생님을 화면에서 확인해 주세요.</div>`}</div>`;
+    },
+    free_teachers(a) {
+      const { day: d0, date } = resolveDay(a);
+      const day = d0 || (date ? dayOf(date) : '');
+      const ps = periodsOf(a);
+      if (!day || !ps.length) return `<div class="ai-card">요일과 교시를 알려 주세요. 예: "목요일 5교시"</div>`;
+      const dept = matchDept(a.dept);
+      const pool = dept ? SUBJECT_GROUPS[dept] : ALL_TEACHERS;
+      const free = pool.filter(t => SCHEDULE[t] && ps.every(p => !SCHEDULE[t][day]?.[String(p)]));
+      const count = t => Object.keys(SCHEDULE[t][day] || {}).length;
+      free.sort((x, y) => count(x) - count(y) || x.localeCompare(y));
+      return `<div class="ai-card"><div class="t">${day}요일 ${ps.join('·')}교시 공강${dept ? ' · ' + dept : ''} (${free.length}명, 기본 시간표 기준)</div>
+        ${free.length ? `<div class="ai-chips">${free.map(t => `<span class="ai-chip">${esc(t)} <small style="color:var(--text3)">${esc(dept ? '' : (TEACHER_DEPT[t] || ''))} 그날 ${count(t)}시간</small></span>`).join('')}</div>` : '없어요.'}</div>`;
+    },
+    free_rooms(a) {
+      const { day: d0, date } = resolveDay(a);
+      const day = d0 || (date ? dayOf(date) : '');
+      if (!day) return `<div class="ai-card">요일을 알려 주세요.</div>`;
+      const all = getAllRooms();
+      const used = p => { const s = new Set(); ALL_TEACHERS.forEach(t => { const c = SCHEDULE[t]?.[day]?.[String(p)]; if (c && c.room) s.add(normalizeRoomDisplay(c.room)); }); return s; };
+      if (a.room) {
+        const target = all.find(r => r.includes(String(a.room).replace(/호|\s/g, ''))) || normalizeRoomDisplay(String(a.room));
+        const freeP = [1, 2, 3, 4, 5, 6, 7].filter(p => !(day === '수' && p >= 6) && !used(p).has(target));
+        return `<div class="ai-card"><div class="t">${esc(target)} · ${day}요일 비는 교시</div>${freeP.length ? `<div class="ai-chips">${freeP.map(p => `<span class="ai-chip">${p}교시</span>`).join('')}</div>` : '비는 교시가 없어요.'}</div>`;
+      }
+      const ps = periodsOf(a);
+      if (!ps.length) return `<div class="ai-card">몇 교시인지 알려 주세요.</div>`;
+      const empty = all.filter(r => ps.every(p => !used(p).has(r)));
+      return `<div class="ai-card"><div class="t">${day}요일 ${ps.join('·')}교시 빈 교실 (${empty.length}개)</div><div class="ai-chips">${empty.map(r => `<span class="ai-chip">${esc(r)}</span>`).join('')}</div></div>`;
+    },
+    teacher_schedule(a) {
+      const t = matchTeacher(a.teacher);
+      if (!t) return `<div class="ai-card">선생님 이름(${esc(a.teacher || '?')})을 시간표에서 찾지 못했어요.</div>`;
+      const { day: d0, date } = resolveDay(a);
+      const day = d0 || (date ? dayOf(date) : '');
+      const days = day ? [day] : DAYS5;
+      const rows = days.map(d => {
+        const ls = Object.keys(SCHEDULE[t][d] || {}).sort((x, y) => x - y).map(p => `${p}교시 ${toFullSubject(SCHEDULE[t][d][p].subject)}(${SCHEDULE[t][d][p].room})`);
+        return `<div class="ai-row"><span><b>${d}</b></span><span>${ls.length ? esc(ls.join(', ')) : '수업 없음'}</span></div>`;
+      }).join('');
+      return `<div class="ai-card"><div class="t">${esc(t)} 선생님 ${day ? day + '요일' : '주간'} 시간표</div>${rows}</div>`;
+    },
+    none() { return ''; }
+  };
+
+  function runAbsence(t, date, p, reason) {
+    clickTab('absence');
+    $('absent-teacher').value = t; $('absent-date').value = date; syncDayFromDate('absent');
+    $('absent-period').value = String(p);
+    if ($('absent-reason')) $('absent-reason').value = reason || '';
+    findSubstitutes();
+    window.__aiScreen = 'absence';
+    const day = dayOf(date);
+    const lesson = SCHEDULE[t][day]?.[String(p)];
+    const subs = [...document.querySelectorAll('#sub-list .sub-item[data-teacher]')].map(el => ({
+      name: el.dataset.teacher, rec: el.classList.contains('rec-top'),
+      meta: [...el.querySelectorAll('.rec-chip')].map(c => c.textContent).join(' · ')
+    }));
+    return `<div class="ai-card"><div class="t">${esc(t)} · ${esc(date)}(${day}) ${p}교시 ${lesson ? esc(toFullSubject(lesson.subject)) + ' ' + esc(lesson.room) + '호' : '(수업 없음)'}</div>
+      ${subs.length ? subs.slice(0, 5).map((s, i) => `<div class="ai-row"><span>${i + 1}. <b>${esc(s.name)}</b>${s.rec ? ' ⭐' : ''}</span><span>${esc(s.meta)}</span></div>`).join('')
+        + `<div class="ai-note">결보강 화면에 결과를 띄웠어요. 선생님을 눌러 확정하세요.</div>`
+        : `<div class="ai-note">결보강 화면을 확인해 주세요.</div>`}</div>`;
+  }
+
+  // ---------- 연결 없이 알아듣기 (이 컴퓨터 안에서 처리) ----------
+  const FAQ = [
+    { k: /연쇄/, a: '교체를 확정하면 교체 탭 위 보라색 <b>🔗 연쇄 교체</b> 칸에 "넘겨받은 수업" 버튼이 생겨요. 그 버튼을 누르면 그 수업을 다른 선생님과 이어서 교체할 수 있어요. 중간 항목을 취소하면 거기에 이어진 항목도 함께 취소돼요.' },
+    { k: /추천|⭐/, a: '보강 후보와 교체 상대는 <b>⭐추천 순서</b>로 보여줘요. 수업을 맡는 선생님에게 연강이 생기지 않고, 그날 수업이 적은 선생님이 위에 와요.' },
+    { k: /인쇄|처리부|출력|pdf|PDF|jpg|JPG/, a: '확정한 결보강·교체는 오른쪽 <b>확정 목록</b>에 쌓여요. 아래 <b>결보강 처리부 인쇄</b> 버튼을 누르면 처리부가 나와요. 선생님 개인 시간표는 <b>교사 시간표 출력</b> 탭에서 인쇄·PDF·JPG로 받을 수 있어요.' },
+    { k: /셀프|일지|직접\s*입력|학사\s*일정/, a: '학사일정 변경처럼 자동 검색이 어려우면 <b>셀프 결보강 일지 작성</b> 탭에서 직접 입력해 처리부를 인쇄할 수 있어요.' },
+    { k: /취소|삭제|지우/, a: '확정 목록에서 항목 옆 <b>✕</b>를 누르면 취소돼요. 거기에 이어진 연쇄 항목이 있으면 함께 취소된다고 먼저 물어봐요. 목록 전체는 확정 목록 위쪽 ✕로 비울 수 있어요.' },
+    { k: /저장|새로\s*고침|사라/, a: '확정 목록은 이 브라우저에 <b>자동 저장</b>돼서 새로고침해도 남아 있어요. 다른 컴퓨터에서는 보이지 않아요.' },
+    { k: /시간표\s*(수정|고치)|수동/, a: '<b>교사 시간표 출력</b> 탭에서 시간표를 띄운 뒤 <b>✏️ 시간표 수정</b>을 누르고 칸을 누르면 고칠 수 있어요. 인쇄·PDF·JPG에만 반영돼요.' },
+    { k: /다크|어둡|밝게|테마/, a: '오른쪽 위 <b>🌙 어둡게 / ☀️ 밝게</b> 버튼으로 화면 색을 바꿀 수 있어요. 고른 화면은 기억돼요.' },
+    { k: /창체|동아리/, a: '수요일 6·7교시는 <b>창체/동아리</b> 시간이에요. 결보강 확인에서 수요일 6·7교시를 고르면 창체 전용 화면으로 보강 선생님을 고를 수 있어요.' },
+    { k: /교체/, a: '<b>교체 가능 교사 조회</b> 탭에서 교사·날짜·교시를 고르면, 같은 교실에서 수업하는 선생님 중 서로 시간이 맞는 칸이 나와요. 칸을 누르고 교체 날짜를 골라 확정하세요. 저에게 "OOO 선생님 17일 3교시 교체"라고 말씀하셔도 돼요.' },
+    { k: /결보강|보강|결강/, a: '<b>결보강 확인</b> 탭에서 교사·날짜·교시를 고르고 검색하면 같은 교과 공강 선생님이 ⭐추천 순서로 나와요. 선생님을 누르고 확정하세요. 저에게 "OOO 선생님 17일 3교시 출장"이라고 말씀하셔도 돼요.' },
+    { k: /빈\s*교실|교실/, a: '<b>빈 교실 확인</b> 탭에서 요일·교시를 고르면 비어 있는 교실이 나와요. 저에게 "금요일 3교시 빈 교실"처럼 물어보셔도 돼요.' },
+    { k: /공강|모임|회의/, a: '<b>부장 공통 공강</b>, <b>교사별 공통 공강</b> 탭에서 여러 선생님이 함께 비는 시간을 찾을 수 있어요. 저에게 "김시몬 정용희 선생님 같이 비는 시간"처럼 물어보셔도 돼요.' },
+    { k: /기능|할\s*수|뭘\s*(해|할|도와)|도와\s*줄|도움|예시/, a: '' }
+  ];
+
+  // 예시 질문 (환영 인사·사용자 가이드에서 함께 사용)
+  const EXAMPLES = [
+    { g: '📋 결강·보강', q: ['구형동 선생님 17일 3교시 출장이에요', '장수진 선생님 다음주 화요일 1,2교시 병가', '구형동쌤 다음주 금요일 연수'] },
+    { g: '🔄 교체', q: ['문지훈 선생님 다음주 수요일 4교시 교체하고 싶어', '김시몬 선생님 다음주 월요일 2교시 바꿀 사람'] },
+    { g: '🧑‍🏫 비는 선생님', q: ['목요일 5교시에 비는 과학과 선생님?', '화요일 비는 국어과 선생님', '김시몬 정용희 선생님 같이 비는 시간', '목요일 3교시에 수업하는 선생님'] },
+    { g: '🗓️ 선생님 시간표', q: ['김시몬 선생님 수요일 시간표', '정용희 선생님 언제 비어?', '김시몬 선생님 목요일 3교시 어디야?', '김시몬 선생님 일주일에 몇 시간이야?'] },
+    { g: '🏫 교실·반', q: ['금요일 3교시 빈 교실', '203호 금요일 언제 비어?', '2학년 3반 화요일 시간표', '2-5반 목요일 3교시 무슨 수업?'] },
+    { g: '📚 과목·교과', q: ['물리학 가르치는 선생님', '과학과 선생님 누구야?'] },
+    { g: '💡 사용법', q: ['연쇄 교체는 어떻게 해요?', '처리부 인쇄는 어떻게 해?', '확정 목록 보여줘', '내 이름은 김시몬이야'] }
+  ];
+  window.KSHIN_AI_EXAMPLES = EXAMPLES;
+
+  const ME_KEY = 'kshin_ai_me';
+  const getMe = () => { try { return localStorage.getItem(ME_KEY) || ''; } catch (e) { return ''; } };
+  const setMe = n => { try { localStorage.setItem(ME_KEY, n); } catch (e) {} };
+
+  function localDate(text) {
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    const rel = { '오늘': 0, '내일': 1, '모레': 2, '글피': 3 };
+    for (const k in rel) if (text.includes(k)) { d.setDate(d.getDate() + rel[k]); return { date: ymd(d) }; }
+    let m = text.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/) || text.match(/(?:^|\s)(\d{1,2})\s*[\/.]\s*(\d{1,2})(?!\d)/);
+    if (m) { const mo = +m[1], da = +m[2]; const c = [-1, 0, 1].map(k => new Date(d.getFullYear() + k, mo - 1, da)); c.sort((x, y) => Math.abs(x - d) - Math.abs(y - d)); return { date: ymd(c[0]) }; }
+    m = text.match(/(\d{1,2})\s*일(?!\s*(?:시간|간|교시|주일))/);
+    if (m) { const da = +m[1]; const c = [-1, 0, 1].map(k => new Date(d.getFullYear(), d.getMonth() + k, da)).filter(t => t.getDate() === da); c.sort((x, y) => Math.abs(x - d) - Math.abs(y - d)); return { date: ymd(c[0]) }; }
+    m = text.match(/(이번\s*주|담주|다음\s*주|다다음\s*주)?\s*([월화수목금])\s*요일?/);
+    if (m && /^\s*(?:이번\s*주|담주|다음\s*주|다다음\s*주)?\s*[월화수목금]\s*(요일|\d|오전|오후|$|\s)/.test(text.slice(m.index))) {
+      const day = m[2];
+      if (!m[1]) return { day };
+      const idx = '일월화수목금토'.indexOf(day);
+      const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+      mon.setDate(mon.getDate() + (/다다음/.test(m[1]) ? 14 : /다음|담/.test(m[1]) ? 7 : 0) + (idx - 1));
+      return { date: ymd(mon) };
+    }
+    return {};
+  }
+  function localPeriods(text) {
+    let m = text.match(/(\d)\s*[~\-–]\s*(\d)\s*교시/);
+    if (m) { const a = +m[1], b = +m[2]; const out = []; for (let p = Math.min(a, b); p <= Math.max(a, b); p++) out.push(p); return out; }
+    m = text.match(/((?:\d\s*(?:교시)?\s*[,·、와과및랑\s]\s*)*\d)\s*교시/);
+    if (m) return [...new Set((m[1].match(/\d/g) || []).map(Number))].filter(p => p >= 1 && p <= 7);
+    if (/오전/.test(text)) return [1, 2, 3, 4];
+    if (/오후/.test(text)) return [5, 6, 7];
+    return [];
+  }
+  function localTeachers(text) {
+    let t = text.replace(/\s+/g, '');
+    const found = [];
+    [...ALL_TEACHERS].sort((a, b) => b.length - a.length).forEach(n => { if (t.includes(n)) { found.push({ n, i: t.indexOf(n) }); t = t.split(n).join('#'.repeat(n.length)); } });
+    return found.sort((a, b) => a.i - b.i).map(x => x.n);
+  }
+  function localDept(text) {
+    const m = text.match(/(국어|수학|영어|사회|과학|예체능|생활\s*교양|체육|음악|미술)\s*(과|교과|선생|쌤|교사|$|\s)/);
+    if (!m) return '';
+    const k = m[1].replace(/\s/g, '');
+    return { 체육: '예체능과', 음악: '예체능과', 미술: '예체능과' }[k] || k + '과';
+  }
+  function localRoom(text) {
+    const m = text.match(/(\d{3})\s*(?:호|번\s*교실|교실)/) || (/교실|호실/.test(text) && text.match(/(?:^|\D)(\d{3})(?!\d)/));
+    return m ? m[1] : '';
+  }
+  function localClass(text) {
+    const m = text.match(/([1-3])\s*(?:학년\s*|-\s*)([1-9])\s*반/) || text.match(/(?:^|\s)([1-3])\s*-\s*([1-9])(?:\s|$|반)/);
+    return m ? { grade: +m[1], cls: +m[2], room: `${m[1]}0${m[2]}` } : null;
+  }
+  // 과목 이름 사전 (정식 이름·줄임말 모두)
+  let SUBJ_INDEX = null;
+  function subjIndex() {
+    if (SUBJ_INDEX) return SUBJ_INDEX;
+    const map = {};
+    const base = s => s.replace(/_.*$/, '').replace(/[A-H](\d|-\d)?$/, '');
+    ALL_TEACHERS.forEach(t => DAYS5.forEach(d => Object.entries(SCHEDULE[t]?.[d] || {}).forEach(([p, c]) => {
+      const raw = base(c.subject), full = base(toFullSubject(c.subject));
+      [raw, full, full.replace(/Ⅱ/g, '2'), full.replace(/Ⅰ/g, '1'), full.replace(/[ⅠⅡ]$/, '')].forEach(k => {
+        if (!k || k.length < 2 || /^(진로|과학|영어|사회|수학|국어)$/.test(k)) return;
+        (map[k] = map[k] || { name: full, list: [] }).list.push({ t, d, p, s: c.subject, room: c.room });
+      });
+    })));
+    SUBJ_INDEX = Object.entries(map).sort((a, b) => b[0].length - a[0].length);
+    return SUBJ_INDEX;
+  }
+  function localSubject(text) {
+    const t = text.replace(/\s+/g, '');
+    const hit = subjIndex().find(([k]) => t.includes(k.replace(/\s+/g, '')));
+    return hit ? hit[1] : null;
+  }
+  function dateLabel(a) {
+    if (a.date) { const [, mo, da] = a.date.split('-').map(Number); return `${mo}월 ${da}일(${dayOf(a.date)})`; }
+    return a.day ? a.day + '요일' : '';
+  }
+  const dayFrom = a => a.day || (a.date ? dayOf(a.date) : '');
+
+  // ---------- 질문 → 할 일 ----------
+  function parseLocal(raw) {
+    let text = raw.trim();
+    // 내 이름 기억
+    const nm = text.match(/(?:내\s*이름은|나는|저는|난|전)\s*([가-힣]{2,4})\s*(?:이야|야|입니다|이에요|예요|임|이라고|라고)?/);
+    if (nm) { const who = localTeachers(nm[1])[0]; if (who && /이름|입니다|이에요|예요|이야|야\b|임$/.test(text)) { setMe(who); return { reply: `반가워요, ${who} 선생님! 이제 "내 시간표", "나 내일 3교시 출장"처럼 말씀하셔도 돼요.`, action: { type: 'none' } }; } }
+    const me = getMe();
+    if (me && /(^|\s)(나|내|저|제)(\s|는|가|의|도|일정|시간표|수업)|^(나|내|저|제)$/.test(text.replace(/내일/g, '__')) && !localTeachers(text).length) text = text.replace(/(^|\s)(나|내|저|제)(?=\s|는|가|의|도|일정|시간표|수업|$)/, `$1${me} 선생님`);
+
+    if (/^(안녕|하이|hi|hello|반가)/i.test(text)) return { reply: '안녕하세요! 경신이예요 🌸 무엇을 도와드릴까요?', action: { type: 'examples' } };
+    if (/고마워|감사|땡큐|thank/i.test(text) && text.length < 20) return { reply: '천만에요! 또 필요하시면 언제든 불러 주세요 🌸', action: { type: 'none' } };
+
+    const teachers = localTeachers(text);
+    const teacher = teachers[0] || null;
+    const when = localDate(text);
+    const day = dayFrom(when);
+    const periods = localPeriods(text);
+    const dept = localDept(text);
+    const room = localRoom(text);
+    const klass = localClass(text);
+    const subj = (!teacher && !dept) ? localSubject(text) : null;
+    const askHow = /어떻게|방법|뭐야|뭔가요|무엇|뭐예요|뭐에요|사용법|설명|가능해|할\s*수\s*있|예시|도움말|기능/.test(text);
+    const hasTime = !!(when.date || when.day || periods.length);
+    const P = periods.length ? periods.join('·') + '교시 ' : '';
+    const D = dateLabel(when);
+
+    if (askHow && !teacher && !hasTime && !room && !klass && !subj) {
+      const f = FAQ.find(x => x.k.test(text));
+      if (f) return f.a ? { reply: f.a, action: { type: 'none' } } : { reply: '이런 질문들을 할 수 있어요. 눌러 보세요!', action: { type: 'examples', all: true } };
+    }
+    if (/확정\s*(목록|내역|된|한|건)|처리\s*(목록|내역)|몇\s*건|오늘\s*(결보강|교체)\s*현황/.test(text))
+      return { reply: '지금 확정 목록이에요.', action: { type: 'confirmed' } };
+    if (teacher && /교체|바꾸|바꿔|바꿀|맞바/.test(text))
+      return { reply: `${teacher} 선생님 ${D} ${P}교체 상대를 찾아볼게요.`, action: { type: 'swap', teacher, ...when, periods } };
+    if (teacher && /출장|병가|연가|조퇴|외출|결강|보강|연수|공가|휴가|결근|못\s*(가|들어|해|와)|빠지|빠져|비워|자리\s*비/.test(text))
+      return { reply: `${teacher} 선생님 ${D} ${P}보강 가능한 선생님을 찾아볼게요.`, action: { type: 'absence', teacher, ...when, periods, reason: (text.match(/출장|병가|연가|조퇴|외출|연수|공가|휴가/) || [''])[0] } };
+    if (teachers.length >= 2)
+      return { reply: `${teachers.join(', ')} 선생님이 함께 비는 시간을 찾아볼게요.`, action: { type: 'common_free', teachers, day } };
+    if (klass)
+      return { reply: `${klass.grade}학년 ${klass.cls}반 ${D || '주간'} ${P}수업이에요.`.replace(/\s+/g, ' '), action: { type: 'class_schedule', ...klass, day, periods } };
+    if (room && /시간표|누가|사용|쓰는|일정|현황/.test(text) && !/비|빈/.test(text))
+      return { reply: `${room}호 ${D || '주간'} 사용 현황이에요.`, action: { type: 'room_schedule', room, day } };
+    if ((room || /빈\s*교실|교실/.test(text)) && !teacher)
+      return { reply: room ? `${room}호가 ${D || '이번 주'} 언제 비는지 볼게요.` : `${D} ${P}빈 교실을 찾아볼게요.`, action: { type: 'free_rooms', ...when, periods, room } };
+    if (subj && /누구|선생|가르|담당|수업|쌤|교사/.test(text))
+      return { reply: `${subj.name} 수업 선생님이에요.`, action: { type: 'subject_teachers', subj } };
+    if (dept && !hasTime && /누구|명단|목록|어떤|몇\s*명|선생님들|구성/.test(text))
+      return { reply: `${dept} 선생님 명단이에요.`, action: { type: 'dept_members', dept } };
+    if (!teacher && /수업\s*(하는|있는|중|들어가)|누가\s*수업|수업\s*선생님/.test(text) && hasTime)
+      return { reply: `${D} ${P}수업이 있는 ${dept || ''} 선생님이에요.`.replace(/\s+/g, ' '), action: { type: 'busy_teachers', ...when, periods, dept } };
+    if (!teacher && /비는|빈\s|공강|수업\s*없|한가|여유|시간\s*되|비어/.test(text))
+      return { reply: `${D} ${P}수업이 없는 ${dept || ''} 선생님을 찾아볼게요.`.replace(/\s+/g, ' '), action: { type: 'free_teachers', ...when, periods, dept } };
+    if (teacher && /어디|몇\s*호|무슨\s*수업|뭐\s*가르|무슨\s*과목|어느\s*반/.test(text))
+      return { reply: `${teacher} 선생님 ${D} ${P}수업이에요.`, action: { type: 'teacher_where', teacher, ...when, periods } };
+    if (teacher && /비는|빈\s*시간|공강|언제\s*비|한가|비어|여유/.test(text))
+      return { reply: `${teacher} 선생님 ${D || '이번 주'} 비는 시간이에요.`, action: { type: 'teacher_free', teacher, day } };
+    if (teacher && /몇\s*시간|시수|총|연강|많아|적어|바빠/.test(text))
+      return { reply: `${teacher} 선생님 수업 시수예요.`, action: { type: 'teacher_stats', teacher } };
+    if (teacher && /시간표|수업|일정|언제|몇\s*교시|스케줄/.test(text))
+      return { reply: `${teacher} 선생님 ${D || '주간'} 시간표예요.`, action: { type: 'teacher_schedule', teacher, ...when } };
+    if (teacher && hasTime)
+      return { reply: `${teacher} 선생님 ${D} ${P}무엇을 도와드릴까요?`, action: { type: 'choose', teacher, ...when, periods } };
+    if (teacher)
+      return { reply: `${teacher} 선생님 시간표예요.`, action: { type: 'teacher_schedule', teacher } };
+    if (dept)
+      return { reply: `${dept} 선생님 명단이에요.`, action: { type: 'dept_members', dept } };
+    if (subj)
+      return { reply: `${subj.name} 수업 선생님이에요.`, action: { type: 'subject_teachers', subj } };
+    if (/나|내|저|제/.test(text.replace(/내일/g, '')) && !me && /시간표|수업|출장|비는|교체/.test(text))
+      return { reply: '먼저 이름을 알려 주세요. 예: "내 이름은 김시몬이야"', action: { type: 'none' } };
+    const f = FAQ.find(x => x.k.test(text) && x.a);
+    if (f) return { reply: f.a, action: { type: 'none' } };
+    return null;
+  }
+
+  // ---------- 새 동작들 ----------
+  const chip = (t, small, cls) => `<span class="ai-chip${cls ? ' ' + cls : ''}">${esc(t)}${small ? ` <small style="color:var(--text3)">${esc(small)}</small>` : ''}</span>`;
+  const lessonsOf = (t, d) => Object.keys(SCHEDULE[t]?.[d] || {}).map(Number).sort((a, b) => a - b);
+  const maxRun = ps => { let best = 0, run = 0; for (let p = 1; p <= 7; p++) { if (ps.includes(p)) { run++; best = Math.max(best, run); } else run = 0; } return best; };
+  const periodsAll = d => [1, 2, 3, 4, 5, 6, 7].filter(p => !(d === '수' && p >= 6));
+
+  ACT.examples = a => {
+    const groups = a.all ? EXAMPLES : EXAMPLES.slice(0, 4);
+    return `<div class="ai-card">${groups.map(g => `<div class="t">${g.g}</div><div class="ai-examples" style="margin-bottom:6px">${g.q.map(q => `<button type="button" data-ex="${esc(q)}">${esc(q)}</button>`).join('')}</div>`).join('')}
+      ${a.all ? '' : '<button class="ai-btn" type="button" data-ex="예시 전체 보기">예시 더 보기</button>'}</div>`;
+  };
+  ACT.choose = a => {
+    window.__aiChoose = a;
+    return `<div class="ai-card"><button class="ai-btn" type="button" data-choose="absence">결강 · 보강 찾기</button><button class="ai-btn" type="button" data-choose="swap">교체 상대 찾기</button><button class="ai-btn" type="button" data-choose="teacher_where">그 시간 수업 보기</button></div>`;
+  };
+  ACT.confirmed = () => {
+    const ab = (typeof absenceSelections !== 'undefined' ? absenceSelections : []), sw = (typeof swapSelections !== 'undefined' ? swapSelections : []);
+    if (!ab.length && !sw.length) return `<div class="ai-card">아직 확정한 항목이 없어요.</div>`;
+    const disp = (dv, d) => dv ? `${dateStrToDisplay(dv)}(${d})` : `${d}요일`;
+    return `<div class="ai-card"><div class="t">결보강 ${ab.length}건 · 교체 ${sw.length}건</div>
+      ${ab.map(s => `<div class="ai-row"><span>${esc(s.absentTeacher)} → <b>${esc(s.subTeacher)}</b></span><span>${esc(disp(s.dateVal, s.day))} ${esc(s.period)}교시 보강</span></div>`).join('')}
+      ${sw.map(s => `<div class="ai-row"><span>${esc(s.myTeacher)} ↔ <b>${esc(s.swapTeacher)}</b></span><span>${esc(disp(s.myDateVal, s.myDay))} ${esc(s.myPeriod)}교시 교체</span></div>`).join('')}
+      <div class="ai-note">인쇄는 오른쪽 확정 목록의 "결보강 처리부 인쇄"를 눌러 주세요.</div></div>`;
+  };
+  ACT.common_free = a => {
+    const ts = a.teachers.map(matchTeacher).filter(Boolean);
+    const days = a.day ? [a.day] : DAYS5;
+    const rows = days.map(d => {
+      const free = periodsAll(d).filter(p => ts.every(t => !SCHEDULE[t]?.[d]?.[String(p)]));
+      return `<div class="ai-row"><span><b>${d}</b></span><span>${free.length ? free.map(p => p + '교시').join(', ') : '없음'}</span></div>`;
+    }).join('');
+    return `<div class="ai-card"><div class="t">${esc(ts.join(' · '))} 함께 비는 시간 (기본 시간표 기준)</div>${rows}</div>`;
+  };
+  ACT.class_schedule = a => {
+    const days = a.day ? [a.day] : DAYS5;
+    const at = (d, p) => ALL_TEACHERS.map(t => ({ t, c: SCHEDULE[t]?.[d]?.[String(p)] })).filter(x => x.c && String(x.c.room).replace(/\D/g, '').slice(0, 3) === a.room);
+    if (a.day && a.periods && a.periods.length) {
+      const rows = a.periods.map(p => { const l = at(a.day, p); return `<div class="ai-row"><span><b>${p}교시</b></span><span>${l.length ? l.map(x => `${toFullSubject(x.c.subject)} · ${x.t}`).join(', ') : (a.day === '수' && p >= 6 ? '창체/동아리' : '정보 없음 (이동 수업일 수 있어요)')}</span></div>`; }).join('');
+      return `<div class="ai-card"><div class="t">${a.grade}-${a.cls}반 (${a.room}호) ${a.day}요일</div>${rows}</div>`;
+    }
+    const rows = days.map(d => {
+      const ls = periodsAll(d).map(p => { const l = at(d, p)[0]; return l ? `${p}교시 ${toFullSubject(l.c.subject)}(${l.t})` : null; }).filter(Boolean);
+      return `<div class="ai-row"><span><b>${d}</b></span><span>${ls.length ? esc(ls.join(', ')) : '교실 수업 정보 없음'}</span></div>`;
+    }).join('');
+    return `<div class="ai-card"><div class="t">${a.grade}-${a.cls}반 (${a.room}호 교실 기준)</div>${rows}<div class="ai-note">반 교실(${a.room}호)에서 하는 수업 기준이에요. 선택·이동 수업은 빠질 수 있어요.</div></div>`;
+  };
+  ACT.room_schedule = a => {
+    const days = a.day ? [a.day] : DAYS5;
+    const rows = days.map(d => {
+      const ls = periodsAll(d).map(p => { const l = ALL_TEACHERS.map(t => ({ t, c: SCHEDULE[t]?.[d]?.[String(p)] })).find(x => x.c && String(x.c.room).includes(a.room)); return l ? `${p}교시 ${l.t}` : null; }).filter(Boolean);
+      return `<div class="ai-row"><span><b>${d}</b></span><span>${ls.length ? esc(ls.join(', ')) : '사용 없음'}</span></div>`;
+    }).join('');
+    return `<div class="ai-card"><div class="t">${esc(a.room)}호 사용 현황</div>${rows}</div>`;
+  };
+  ACT.subject_teachers = a => {
+    const by = {};
+    a.subj.list.forEach(x => { (by[x.t] = by[x.t] || new Set()).add(x.s); });
+    return `<div class="ai-card"><div class="t">${esc(a.subj.name)} (${Object.keys(by).length}명)</div>${Object.entries(by).map(([t, ss]) => `<div class="ai-row"><span><b>${esc(t)}</b> <small style="color:var(--text3)">${esc(TEACHER_DEPT[t] || '')}</small></span><span>${esc([...ss].map(toFullSubject).join(', '))}</span></div>`).join('')}</div>`;
+  };
+  ACT.dept_members = a => {
+    const d = matchDept(a.dept); if (!d) return '';
+    const ts = SUBJECT_GROUPS[d].filter(t => SCHEDULE[t]);
+    const cnt = t => DAYS5.reduce((s, dd) => s + lessonsOf(t, dd).length, 0);
+    return `<div class="ai-card"><div class="t">${d} (${ts.length}명)</div><div class="ai-chips">${ts.map(t => chip(t, `주 ${cnt(t)}시간`)).join('')}</div></div>`;
+  };
+  ACT.busy_teachers = a => {
+    const day = dayFrom(resolveDay(a)); const ps = periodsOf(a);
+    if (!day || !ps.length) return `<div class="ai-card">요일과 교시를 알려 주세요.</div>`;
+    const d = matchDept(a.dept); const pool = d ? SUBJECT_GROUPS[d] : ALL_TEACHERS;
+    const rows = ps.map(p => { const l = pool.filter(t => SCHEDULE[t]?.[day]?.[String(p)]); return `<div class="t">${p}교시 (${l.length}명)</div><div class="ai-chips" style="margin-bottom:6px">${l.map(t => chip(t, `${SCHEDULE[t][day][String(p)].room}호`)).join('')}</div>`; }).join('');
+    return `<div class="ai-card"><div class="t">${day}요일${d ? ' · ' + d : ''}</div>${rows}</div>`;
+  };
+  ACT.teacher_where = a => {
+    const t = matchTeacher(a.teacher); if (!t) return '';
+    let { date, day } = resolveDay(a); if (!day && date) day = dayOf(date);
+    if (!day) return ACT.teacher_schedule(a);
+    const ps = periodsOf(a).length ? periodsOf(a) : lessonsOf(t, day);
+    const rows = ps.map(p => { const c = SCHEDULE[t]?.[day]?.[String(p)]; return `<div class="ai-row"><span><b>${p}교시</b></span><span>${c ? `${esc(toFullSubject(c.subject))} · ${esc(roomFullName ? roomFullName(c.room) : c.room)}${/^\d{3}/.test(c.room) ? ` (${esc(roomToClass(c.room.slice(0, 3)))}반)` : ''}` : (day === '수' && p >= 6 ? '창체/동아리' : '공강')}</span></div>`; }).join('');
+    return `<div class="ai-card"><div class="t">${esc(t)} 선생님 ${day}요일</div>${rows || '수업이 없어요.'}</div>`;
+  };
+  ACT.teacher_free = a => {
+    const t = matchTeacher(a.teacher); if (!t) return '';
+    const days = a.day ? [a.day] : DAYS5;
+    const rows = days.map(d => { const ls = lessonsOf(t, d); const free = periodsAll(d).filter(p => !ls.includes(p)); return `<div class="ai-row"><span><b>${d}</b></span><span>${free.length ? free.map(p => p + '교시').join(', ') : '없음'}</span></div>`; }).join('');
+    return `<div class="ai-card"><div class="t">${esc(t)} 선생님 비는 시간 (기본 시간표 기준)</div>${rows}</div>`;
+  };
+  ACT.teacher_stats = a => {
+    const t = matchTeacher(a.teacher); if (!t) return '';
+    const per = DAYS5.map(d => ({ d, n: lessonsOf(t, d).length, run: maxRun(lessonsOf(t, d)) }));
+    const total = per.reduce((s, x) => s + x.n, 0);
+    const avg = ALL_TEACHERS.reduce((s, tt) => s + DAYS5.reduce((ss, d) => ss + lessonsOf(tt, d).length, 0), 0) / ALL_TEACHERS.length;
+    return `<div class="ai-card"><div class="t">${esc(t)} 선생님 주 ${total}시간 (전체 평균 ${avg.toFixed(1)}시간)</div>
+      ${per.map(x => `<div class="ai-row"><span><b>${x.d}</b></span><span>${x.n}시간${x.run >= 2 ? ` · <b style="color:var(--amber)">${x.run}연강</b>` : ''}</span></div>`).join('')}</div>`;
+  };
+  // 공강 선생님: 교시를 안 말하면 교시별로 정리
+  const _freeTeachers = ACT.free_teachers;
+  ACT.free_teachers = a => {
+    if (periodsOf(a).length) return _freeTeachers(a);
+    const day = dayFrom(resolveDay(a));
+    if (!day) return `<div class="ai-card">요일을 알려 주세요. 예: "목요일 5교시"</div>`;
+    const d = matchDept(a.dept); const pool = d ? SUBJECT_GROUPS[d] : ALL_TEACHERS;
+    const rows = periodsAll(day).map(p => { const f = pool.filter(t => SCHEDULE[t] && !SCHEDULE[t][day]?.[String(p)]); return `<div class="ai-row"><span><b>${p}교시</b></span><span>${d ? esc(f.join(', ')) || '없음' : f.length + '명'}</span></div>`; }).join('');
+    return `<div class="ai-card"><div class="t">${day}요일 교시별 공강${d ? ' · ' + d : ''}</div>${rows}${d ? '' : '<div class="ai-note">교과를 함께 말씀하시면 이름으로 보여드려요. 예: "화요일 비는 국어과 선생님"</div>'}</div>`;
+  };
+
+  function showResult(reply, a, replyIsHtml) {
+    window.__aiScreen = null;
+    let extra = '';
+    try { extra = (ACT[a.type] || ACT.none)(a); } catch (e) { console.error(e); extra = '<div class="ai-card">화면에서 처리하는 중 문제가 생겼어요. 직접 확인해 주세요.</div>'; }
+    addMsg((replyIsHtml ? reply : esc(reply || '').replace(/\n/g, '<br>')) + extra, 'bot');
+    handOver();
+  }
+  // 화면에 결과를 띄웠으면 대화창을 접고, 결과 위치로 이동 + 작은 안내 말풍선
+  function handOver() {
+    const kind = window.__aiScreen; window.__aiScreen = null;
+    if (!kind) return;
+    setTimeout(() => {
+      $('ai-panel').classList.remove('open');
+      const target = kind === 'absence' ? document.getElementById('sub-list') : (document.querySelector('.rec-panel') || document.getElementById('swap-result'));
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const b = $('ai-bubble');
+      b.querySelector('.txt').textContent = kind === 'absence' ? '화면에 보강 후보를 띄웠어요. 선생님을 눌러 확정하세요.' : '화면에 추천 교체를 띄웠어요. "이 교체로 진행"을 눌러 확정하세요.';
+      b.classList.add('show');
+      clearTimeout(handOver._t); handOver._t = setTimeout(() => b.classList.remove('show'), 7000);
+    }, 700);
+  }
+  function notUnderstood() {
+    addMsg(`죄송해요, 잘 이해하지 못했어요. 선생님 이름, 날짜, 교시를 넣어서 말씀해 주세요.` + ACT.examples({}), 'bot');
+  }
+
+  // ---------- 보내기 ----------
+  async function send(text) {
+    text = String(text || '').trim();
+    if (!text || busy) return;
+    addMsg(esc(text).replace(/\n/g, '<br>'), 'me');
+    $('ai-input').value = '';
+    const local = parseLocal(text);
+    if (local) {
+      showResult(local.reply, local.action, local.action.type === 'none');
+      history.push({ role: 'user', text }, { role: 'model', text: local.reply.replace(/<[^>]+>/g, '') });
+      return;
+    }
+    if (!KSHIN_AI_URL) { notUnderstood(); return; }
+    busy = true; $('ai-send').disabled = true;
+    const typing = addMsg('<span class="ai-typing"><i></i><i></i><i></i></span>', 'bot');
+    try {
+      const res = await fetch(KSHIN_AI_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ message: text, history: history.slice(-6), today: todayStr() }) });
+      const data = await res.json();
+      typing.remove();
+      if (!data.ok) { addMsg(esc(data.error || 'AI 응답에 실패했어요.'), 'bot', 'err'); return; }
+      showResult(data.reply, data.action || { type: 'none' });
+      history.push({ role: 'user', text }, { role: 'model', text: data.reply || '' });
+    } catch (e) {
+      typing.remove();
+      addMsg('AI에 연결하지 못했어요. 이름·날짜·교시를 넣어 다시 말씀해 주시면 바로 찾아 드릴게요.', 'bot', 'err');
+    } finally { busy = false; $('ai-send').disabled = false; $('ai-input').focus(); }
+  }
+
+  $('ai-mode').textContent = KSHIN_AI_URL ? 'AI 연결됨' : '바로 동작';
+  $('ai-note').textContent = KSHIN_AI_URL
+    ? '보통 질문은 이 컴퓨터 안에서 바로 처리하고, 이해하지 못한 질문만 Google Gemini(무료)로 보내요. 민감한 개인정보는 적지 마세요. 확정·인쇄는 화면에서 직접 해 주세요.'
+    : '질문은 이 컴퓨터 안에서만 처리돼요(외부로 보내지 않음). 확정·인쇄는 화면에서 직접 해 주세요.';
+
+  // ---------- 이벤트 ----------
+  $('ai-fab').onclick = () => { const p = $('ai-panel'); p.classList.toggle('open'); if (p.classList.contains('open')) { if (!$('ai-log').children.length) welcome(); $('ai-input').focus(); } };
+  $('ai-close').onclick = () => $('ai-panel').classList.remove('open');
+  $('ai-bubble-open').onclick = () => { $('ai-bubble').classList.remove('show'); $('ai-panel').classList.add('open'); $('ai-log').scrollTop = $('ai-log').scrollHeight; };
+  // 버튼은 처음 6초 뒤(또는 스크롤하면) 동그란 캐릭터만 남겨서 화면을 덜 가리게
+  const compact = () => $('ai-fab').classList.add('compact');
+  setTimeout(compact, 6000); window.addEventListener('scroll', compact, { once: true, passive: true });
+  // 대화창 머리를 끌어서 옮기기
+  (() => {
+    const head = document.querySelector('#ai-panel .ai-head'), panel = $('ai-panel');
+    let sx, sy, ox, oy, drag = false;
+    head.style.cursor = 'move';
+    head.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      const r = panel.getBoundingClientRect(); drag = true; sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
+      head.setPointerCapture(e.pointerId);
+    });
+    head.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const x = Math.min(Math.max(8, ox + e.clientX - sx), window.innerWidth - panel.offsetWidth - 8);
+      const y = Math.min(Math.max(8, oy + e.clientY - sy), window.innerHeight - 80);
+      Object.assign(panel.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
+    });
+    head.addEventListener('pointerup', () => { drag = false; });
+  })();
+  window.kshinAsk = q => { const p = $('ai-panel'); if (!p.classList.contains('open')) { p.classList.add('open'); if (!$('ai-log').children.length) welcome(); } send(q); };
+  const gx = document.getElementById('ai-guide-examples');
+  if (gx) {
+    gx.innerHTML = EXAMPLES.map(g => `<div style="margin-bottom:12px"><div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px">${g.g}</div><div class="ai-examples">${g.q.map(q => `<button type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`).join('');
+    gx.addEventListener('click', e => { const b = e.target.closest('[data-ask]'); if (b) window.kshinAsk(b.dataset.ask); });
+  }
+  $('ai-form').onsubmit = e => { e.preventDefault(); send($('ai-input').value); };
+  $('ai-input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send($('ai-input').value); } });
+  $('ai-log').addEventListener('click', e => {
+    const ex = e.target.closest('[data-ex]'); if (ex) { send(ex.dataset.ex); return; }
+    const ab = e.target.closest('[data-abs]');
+    if (ab && window.__aiAbs) { const { t, date, reason } = window.__aiAbs; window.__aiScreen = null; addMsg(runAbsence(t, date, ab.dataset.abs, reason), 'bot'); handOver(); }
+    const ch = e.target.closest('[data-choose]');
+    if (ch && window.__aiChoose) { const a = Object.assign({}, window.__aiChoose, { type: ch.dataset.choose }); showResult('', a); }
+  });
+})();
+</script>
+<!-- ===== AI 도우미 끝 ===== -->
 
 <!-- ===== UI 테마: 밝게/어둡게 전환 버튼 ===== -->
 <script>
