@@ -5757,12 +5757,14 @@ function downloadMyScheduleAs(type) {
 
   function save() {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ abs: absenceSelections, swap: swapSelections, seq: seqCounter, at: Date.now() }));
+      sessionStorage.setItem(STORE_KEY, JSON.stringify({ abs: absenceSelections, swap: swapSelections, seq: seqCounter, at: Date.now() }));
     } catch (e) {}
   }
   function restore() {
     try {
-      const d = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+      // 확정 목록은 이 창(탭)을 열어 둔 동안만 유지: 새로고침해도 남고, 창을 닫았다 다시 열면 처음 화면
+      try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+      const d = JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null');
       if (!d || !Array.isArray(d.abs) || !Array.isArray(d.swap)) return 0;
       absenceSelections = d.abs; swapSelections = d.swap; seqCounter = d.seq || 0;
       return d.abs.length + d.swap.length;
@@ -6193,6 +6195,8 @@ function downloadMyScheduleAs(type) {
   .ai-head .ai-ic { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; font-size: 18px; }
   .ai-head b { display: block; font-size: 15px; }
   .ai-head small { color: #aab6d3; font-size: 11.5px; }
+  .ai-head #ai-close { width: auto; padding: 0 12px; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .ai-head #ai-close:hover { background: rgba(255,255,255,0.2); }
   .ai-head button { margin-left: auto; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-size: 15px; }
   #ai-log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
   .ai-msg { max-width: 88%; padding: 10px 13px; border-radius: 14px; font-size: 13.5px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
@@ -6265,8 +6269,8 @@ function downloadMyScheduleAs(type) {
 <div id="ai-panel" role="dialog" aria-label="AI 도우미 경신이">
   <div class="ai-head">
     <div class="ai-ic"><span class="ks-mascot"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 104" aria-hidden="true"><g transform="rotate(0 50.00 25.00)"><ellipse cx="50.00" cy="25.00" rx="17" ry="15" fill="#D4004F"/><ellipse cx="50.00" cy="22.50" rx="11.5" ry="8.5" fill="#fff"/></g><g transform="rotate(72 75.68 43.66)"><ellipse cx="75.68" cy="43.66" rx="17" ry="15" fill="#D4004F"/><ellipse cx="75.68" cy="41.16" rx="11.5" ry="8.5" fill="#fff"/></g><g transform="rotate(144 65.87 73.84)"><ellipse cx="65.87" cy="73.84" rx="17" ry="15" fill="#D4004F"/><ellipse cx="65.87" cy="71.34" rx="11.5" ry="8.5" fill="#fff"/></g><g transform="rotate(216 34.13 73.84)"><ellipse cx="34.13" cy="73.84" rx="17" ry="15" fill="#D4004F"/><ellipse cx="34.13" cy="71.34" rx="11.5" ry="8.5" fill="#fff"/></g><g transform="rotate(288 24.32 43.66)"><ellipse cx="24.32" cy="43.66" rx="17" ry="15" fill="#D4004F"/><ellipse cx="24.32" cy="41.16" rx="11.5" ry="8.5" fill="#fff"/></g><circle cx="50" cy="52" r="25" fill="#D4004F"/><circle cx="50" cy="53" r="21" fill="#fff8f4"/><g class="ks-eyes"><ellipse cx="41.5" cy="51" rx="3.4" ry="4.4" fill="#3b2430"/><ellipse cx="58.5" cy="51" rx="3.4" ry="4.4" fill="#3b2430"/><circle cx="42.6" cy="49.4" r="1.3" fill="#fff"/><circle cx="59.6" cy="49.4" r="1.3" fill="#fff"/></g><ellipse cx="36" cy="58.5" rx="4" ry="2.6" fill="#ff8fb1" opacity=".75"/><ellipse cx="64" cy="58.5" rx="4" ry="2.6" fill="#ff8fb1" opacity=".75"/><path d="M45 59 q5 5.5 10 0" fill="none" stroke="#3b2430" stroke-width="2.2" stroke-linecap="round"/></svg></span></div>
-    <div><b>경신이 <span class="ai-mode" id="ai-mode"></span></b><small>말로 물어보세요 · 답은 실제 시간표로 계산해요</small></div>
-    <button type="button" id="ai-close" aria-label="닫기">✕</button>
+    <div><b>경신이 <span class="ai-mode" id="ai-mode"></span></b><small>말로 물어보세요 · 실제 시간표로 답해요</small></div>
+    <button type="button" id="ai-close" aria-label="대화 접기" title="대화 접기 (경신이 버튼을 누르면 다시 열려요)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>대화 접기</button>
   </div>
   <div id="ai-log"></div>
   <div class="ai-foot">
@@ -6806,15 +6810,11 @@ function downloadMyScheduleAs(type) {
   function handOver() {
     const kind = window.__aiScreen; window.__aiScreen = null;
     if (!kind) return;
+    // 대화창은 그대로 두고, 화면의 결과 목록만 보이게 이동 (접기는 '대화 접기' 버튼으로)
     setTimeout(() => {
-      $('ai-panel').classList.remove('open');
       const target = kind === 'absence' ? document.getElementById('sub-list') : (document.querySelector('.rec-panel') || document.getElementById('swap-result'));
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      const b = $('ai-bubble');
-      b.querySelector('.txt').textContent = kind === 'absence' ? '화면에 보강 후보를 띄웠어요. 선생님을 누르거나 "1번으로 확정"이라고 말해 주세요.' : '화면에 추천 교체를 띄웠어요. "이 교체로 진행"을 눌러 확정하세요.';
-      b.classList.add('show');
-      clearTimeout(handOver._t); handOver._t = setTimeout(() => b.classList.remove('show'), 7000);
-    }, 700);
+    }, 300);
   }
   function notUnderstood() {
     addMsg(`죄송해요, 잘 이해하지 못했어요. 선생님 이름, 날짜, 교시를 넣어서 말씀해 주세요.` + ACT.examples({}), 'bot');
